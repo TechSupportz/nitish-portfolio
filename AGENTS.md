@@ -38,6 +38,47 @@ in their labels.
 - Dropped and not to bring back: a separate denser icon grid, halftone
   sizing, Phosphor icons, a pulse on role change.
 
+### Logo boot (`Logo.astro`, `Navbar.astro`)
+
+- About 1.7s, once per session. Its timing is split across `Logo.astro`
+  (CSS delays), `BOOT_MS` in the Navbar, `--home-boot` in `global.css` and
+  `HOME_BOOT_*` in `uiStore.ts`; retime them together.
+- **Easter egg:** right-clicking the logo opens a native-looking context menu
+  with one item, "Turn it off and on again". The signal drops: the screen
+  cuts to black, then a "No signal." box drifts and bounces like an idle
+  monitor, counting down 3 s to power save. Then black, and a reload (on
+  purpose: it replays the whole first-visit boot). The new page sits on
+  black, fades up to charcoal, and only then boots the logo.
+- The box is a middle ground between a real monitor OSD and the site: OSD
+  structure (input/resolution header, unplugged-cable icon, solid flat
+  panel) in site type (DM Sans, Poppins heading with the blue full stop, a
+  dotted rule under the header). A literal OSD with gradients read as too
+  3D; a bare dotted box didn't read as a monitor.
+- Tried and dropped for the shutdown: a CRT collapse, a dither-away, an LED
+  board row scan, an e-ink refresh and a backlight fade.
+- **Phones:** long-pressing the logo (450ms; the logo sinks while held,
+  plus a light vibration on Android) opens the phone's own power menu,
+  styled in site colours over a heavily blurred, dimmed page (scroll
+  locked, Escape closes, it fades out on cancel).
+  - iOS: a chunky "slide to turn it off and on again" slider near the top
+    (60px white knob, blue power icon, a glint that crosses then rests) and
+    a smaller round Cancel near the bottom. Dragging darkens the scrim and
+    fades Cancel; short releases ease back, ~82% or a flick commits. The
+    controls dissolve on solid black, then a 12-dot spinner.
+  - Android (and any other touch device): one 72px round blue button in
+    the middle, tap outside to cancel. Tapping it shrinks it away, deepens
+    the scrim, then the spinner with "Restarting…".
+  - Both fade to black and reload into the same wake. The long press
+    swallows the logo's link click, and Android's long-press contextmenu is
+    ignored so the desktop menu never shows.
+- The home page disables text selection (`noSelect` on Layout), so a long
+  press anywhere there never starts a selection.
+
+### Favicon (`public/favicon.svg`)
+
+- The bare mark, no background tile. An inline `prefers-color-scheme` rule
+  swaps the letters between charcoal and white.
+
 ### Projects page
 
 - **Terminal sidebar** (`ProjectsSidebar.astro`): `ls projects`, then one
