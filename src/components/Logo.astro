@@ -130,27 +130,27 @@ const layers = ["off", "g", "l"] as const
         opacity: 0;
     }
 
-    /* Boot, about 1.3s: stem, shoulder and leg power on in turn with a glow
+    /* Boot, about 1.7s: stem, shoulder and leg power on in turn with a glow
        flash each, then the dot flickers alive. Backwards fill only, so the
        resting state takes over when it ends. */
     .is-boot .l:not(.dot) {
-        animation: logo-on 213ms ease-out calc(var(--d, 0) * 153ms) backwards;
+        animation: logo-on 277ms ease-out calc(var(--d, 0) * 199ms) backwards;
     }
 
     .is-boot .g:not(.dot) {
-        animation: logo-flash 467ms ease-out calc(var(--d, 0) * 153ms) backwards;
+        animation: logo-flash 607ms ease-out calc(var(--d, 0) * 199ms) backwards;
     }
 
     .is-boot .l.dot {
-        animation: logo-flicker 600ms steps(1, end) 547ms backwards;
+        animation: logo-flicker 780ms steps(1, end) 711ms backwards;
     }
 
     .is-boot .g.dot {
-        animation: logo-flash 333ms ease-out 990ms backwards;
+        animation: logo-flash 433ms ease-out 1287ms backwards;
     }
 
     .nlogo-wrap:has(> .is-boot) .halo-wrap {
-        animation: logo-on 333ms ease-out 990ms backwards;
+        animation: logo-on 433ms ease-out 1287ms backwards;
     }
 
     @keyframes logo-on {

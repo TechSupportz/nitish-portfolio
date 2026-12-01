@@ -79,6 +79,431 @@ const navLinks = getNavLinks(Astro.url.pathname)
             animation: none;
         }
     }
+
+    /* Easter egg: right-click the logo for a native-looking context menu
+       with one item, Reboot. */
+    :global(.logo-menu) {
+        position: fixed;
+        z-index: 50;
+        min-width: 10rem;
+        white-space: nowrap;
+        padding: 0.3125rem;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        border-radius: 0.5rem;
+        background: rgb(32 32 32 / 0.8);
+        backdrop-filter: blur(20px) saturate(1.6);
+        box-shadow:
+            0 0 0 0.5px rgb(0 0 0 / 0.6),
+            0 10px 30px rgb(0 0 0 / 0.45);
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+    }
+
+    :global(.logo-menu button) {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.1875rem 0.5rem;
+        border-radius: 0.3125rem;
+        color: rgb(255 255 255 / 0.9);
+        text-align: left;
+        cursor: default;
+    }
+
+    :global(.logo-menu button:hover),
+    :global(.logo-menu button:focus-visible) {
+        background: var(--color-blue-500);
+        color: white;
+        outline: none;
+    }
+
+    :global(.logo-menu svg) {
+        width: 0.875rem;
+        height: 0.875rem;
+        opacity: 0.8;
+    }
+
+    /* Reboot: a monitor that lost its input, in the site's own voice: flat,
+       a dotted edge, an eyebrow, and a heading with the blue full stop. */
+    :global(.reboot-screen) {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: #000;
+        cursor: none;
+    }
+
+    :global(.reboot-osd) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        visibility: hidden;
+        width: 18.5rem;
+        max-width: calc(100vw - 1rem);
+        border: 1px solid rgb(255 255 255 / 0.15);
+        border-radius: 0.25rem;
+        background: #141414;
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        color: rgb(255 255 255 / 0.5);
+        will-change: transform;
+    }
+
+    /* Input and resolution, like every monitor's menu header, over a dotted
+       rule instead of a bevelled title bar. */
+    :global(.reboot-osd-bar) {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0.875rem 0.4rem;
+        background: radial-gradient(
+                circle,
+                rgb(255 255 255 / 0.28) 1px,
+                transparent 1.4px
+            )
+            0 100% / 6px 3px repeat-x;
+        font-size: 0.75rem;
+    }
+
+    :global(.reboot-osd-body) {
+        display: flex;
+        gap: 0.875rem;
+        align-items: flex-start;
+        padding: 0.875rem 0.875rem 1rem;
+    }
+
+    :global(.reboot-osd-body svg) {
+        flex: none;
+        width: 1.75rem;
+        height: 1.75rem;
+        margin-top: 0.2rem;
+        color: rgb(255 255 255 / 0.5);
+    }
+
+    :global(.reboot-osd-title) {
+        margin-bottom: 0.25rem;
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        line-height: 1.2;
+        color: white;
+    }
+
+    :global(.reboot-osd-title span) {
+        color: var(--color-blue-400);
+    }
+
+    :global(.reboot-osd-line b) {
+        font-weight: 400;
+        color: white;
+    }
+
+    /* Phones: the logo link never shows a callout, selection or tap flash,
+       and it sinks a little while you hold it, so the long press has
+       feedback (iOS Safari has no vibration). */
+    .logo {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+
+    .logo :global(.nlogo-wrap) {
+        transition:
+            transform 200ms var(--ease-out-strong),
+            opacity 200ms ease-out;
+    }
+
+    .logo.is-pressing :global(.nlogo-wrap) {
+        transform: scale(0.9);
+        opacity: 0.7;
+        transition:
+            transform 450ms cubic-bezier(0.2, 0, 0, 1),
+            opacity 450ms ease-out;
+    }
+
+    /* Phone power menu over a dimmed, heavily blurred page. --dim is the
+       scrim's alpha; the iOS slider drives it while you drag. */
+    :global(.power-sheet) {
+        --dim: 0.72;
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgb(0 0 0 / var(--dim));
+        backdrop-filter: blur(28px) saturate(1.2);
+        -webkit-backdrop-filter: blur(28px) saturate(1.2);
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        animation: power-in 220ms ease-out backwards;
+    }
+
+    :global(.power-sheet.is-settling) {
+        transition: background-color 260ms var(--ease-out-strong);
+    }
+
+    :global(.power-sheet.is-off) {
+        transition: background-color 350ms ease-in;
+    }
+
+    :global(.power-sheet.is-closing) {
+        pointer-events: none;
+        animation: power-out 200ms ease-out forwards;
+    }
+
+    :global(.power-sheet.is-closing > *) {
+        animation: power-menu-out 180ms ease-in forwards;
+    }
+
+    :global(.power-sheet.is-committing > *) {
+        animation: power-out 180ms ease-out forwards;
+    }
+
+    /* Android: one round button in the middle; tap outside to cancel. */
+    :global(.power-round) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.875rem;
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        color: rgb(255 255 255 / 0.9);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        animation: power-menu-in 300ms var(--ease-out-strong) backwards;
+    }
+
+    :global(.power-round.is-leaving) {
+        animation: power-menu-out 160ms ease-in forwards;
+    }
+
+    :global(.power-round span) {
+        display: grid;
+        place-items: center;
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 50%;
+        background: var(--color-blue-500);
+        color: white;
+        transition: transform 100ms ease-out;
+    }
+
+    :global(.power-round:active span) {
+        transform: scale(0.92);
+    }
+
+    :global(.power-round svg) {
+        width: 1.625rem;
+        height: 1.625rem;
+    }
+
+    /* iOS: a chunky slider near the top, a smaller round Cancel near the
+       bottom. */
+    :global(.power-sheet[data-os="ios"]) {
+        --dim: 0.65;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: calc(
+                clamp(1.25rem, 13dvh, 7.5rem) + env(safe-area-inset-top, 0px)
+            )
+            0
+            calc(
+                clamp(1.25rem, 8dvh, 4.5rem) + env(safe-area-inset-bottom, 0px)
+            );
+        backdrop-filter: blur(38px) saturate(1.4);
+        -webkit-backdrop-filter: blur(38px) saturate(1.4);
+    }
+
+    :global(.power-slide) {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: min(21rem, calc(100vw - 2rem));
+        height: 4.5rem;
+        padding: 0.375rem;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.16);
+        box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
+        animation: power-menu-in 300ms var(--ease-out-strong) backwards;
+    }
+
+    :global(.power-knob) {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 3.75rem;
+        height: 3.75rem;
+        border-radius: 50%;
+        background: white;
+        color: var(--color-blue-500);
+        box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    :global(.power-knob svg) {
+        width: 1.625rem;
+        height: 1.625rem;
+        stroke-width: 2.25;
+        transition: transform 120ms ease-out;
+    }
+
+    :global(.power-knob:active svg) {
+        transform: scale(0.88);
+    }
+
+    /* A crisp glint that crosses, then rests, like the real one. */
+    :global(.power-slide-label) {
+        position: absolute;
+        inset: 0 1rem 0 4.35rem;
+        display: grid;
+        place-items: center;
+        white-space: nowrap;
+        font-family: var(--font-sans);
+        font-size: clamp(0.75rem, 3.6vw, 0.9375rem);
+        letter-spacing: -0.01em;
+        background: linear-gradient(
+                105deg,
+                rgb(255 255 255 / 0.48) 44%,
+                rgb(255 255 255 / 0.98) 50%,
+                rgb(255 255 255 / 0.48) 56%
+            )
+            100% 0 / 300% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: power-shimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        pointer-events: none;
+    }
+
+    :global(.power-x) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        color: rgb(255 255 255 / 0.9);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        animation: power-menu-in 300ms var(--ease-out-strong) backwards;
+    }
+
+    :global(.power-sheet.is-settling .power-slide-label),
+    :global(.power-sheet.is-settling .power-x) {
+        transition: opacity 260ms var(--ease-out-strong);
+    }
+
+    :global(.power-x span) {
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 50%;
+        background: rgb(255 255 255 / 0.16);
+        transition:
+            transform 120ms ease-out,
+            background-color 120ms ease-out;
+    }
+
+    :global(.power-x:active span) {
+        transform: scale(0.92);
+        background: rgb(255 255 255 / 0.28);
+    }
+
+    :global(.power-x svg) {
+        width: 1.375rem;
+        height: 1.375rem;
+    }
+
+    :global(.power-status) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        color: rgb(255 255 255 / 0.5);
+        animation: power-in 200ms ease-out backwards;
+        transition: opacity 350ms ease-in;
+    }
+
+    :global(.power-sheet.is-off .power-status) {
+        opacity: 0;
+    }
+
+    /* Twelve small dots round a ring with a comet tail: the phone spinner,
+       in the site's dots. */
+    :global(.power-spinner) {
+        position: relative;
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+
+    :global(.power-spinner i) {
+        position: absolute;
+        left: calc(50% - 1.75px);
+        top: 0;
+        width: 3.5px;
+        height: 3.5px;
+        border-radius: 50%;
+        background: white;
+        transform-origin: 1.75px 0.875rem;
+        animation: power-spin 960ms linear infinite;
+    }
+
+    @keyframes power-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes power-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes power-menu-in {
+        from {
+            opacity: 0;
+            transform: scale(0.94);
+        }
+    }
+
+    @keyframes power-menu-out {
+        to {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+    }
+
+    @keyframes power-spin {
+        0% {
+            opacity: 1;
+        }
+        65%,
+        100% {
+            opacity: 0.12;
+        }
+    }
+
+    @keyframes power-shimmer {
+        0% {
+            background-position: 100% 0;
+        }
+        58%,
+        100% {
+            background-position: 0% 0;
+        }
+    }
 </style>
 <script>
     import {
@@ -89,7 +514,8 @@ const navLinks = getNavLinks(Astro.url.pathname)
     import { onPageLoad } from "@utils/pageLifecycle"
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)")
-    const BOOT_MS = 1330 // matches the CSS timeline in Logo.astro
+    const REBOOT_WAKE_MS = 1100 // black hold + fade to charcoal, global.css
+    const BOOT_MS = 1729 // matches the CSS timeline in Logo.astro
     const CHASE_MS = 1200 // one lap: stem, shoulder, leg, dot
     const PULSE = 0.28 // half-width of the travelling light, in laps
     const FLOOR = 0.16 // brightness a segment drops to once the light has left
@@ -210,18 +636,36 @@ const navLinks = getNavLinks(Astro.url.pathname)
             booted = true
         }
         if (!booted) {
-            delete root.dataset.logoBoot
-            mark.boot()
-            if (root.dataset.homeBoot === "true") {
-                $homeBootStart.set(performance.now())
-                const clearBoot = setTimeout(() => {
-                    delete root.dataset.homeBoot
-                }, HOME_BOOT_OFFSET_MS + 1400)
+            const start = () => {
+                delete root.dataset.logoBoot
+                mark!.boot()
+                if (root.dataset.homeBoot === "true") {
+                    $homeBootStart.set(performance.now())
+                    const clearBoot = setTimeout(() => {
+                        delete root.dataset.homeBoot
+                    }, HOME_BOOT_OFFSET_MS + 1400)
+                    signal.addEventListener("abort", () => {
+                        clearTimeout(clearBoot)
+                        delete root.dataset.homeBoot
+                        $homeBootStart.set(null)
+                    })
+                }
+            }
+            // Back from a reboot: sit on black, fade up to charcoal (CSS in
+            // global.css), and only then boot the logo.
+            if (root.dataset.reboot === "true") {
+                const wake = setTimeout(() => {
+                    delete root.dataset.reboot
+                    start()
+                }, REBOOT_WAKE_MS)
                 signal.addEventListener("abort", () => {
-                    clearTimeout(clearBoot)
+                    clearTimeout(wake)
+                    delete root.dataset.reboot
+                    delete root.dataset.logoBoot
                     delete root.dataset.homeBoot
-                    $homeBootStart.set(null)
                 })
+            } else {
+                start()
             }
         } else {
             delete root.dataset.logoBoot
@@ -238,5 +682,397 @@ const navLinks = getNavLinks(Astro.url.pathname)
         logo.addEventListener("pointerleave", () => mark!.hover(false), {
             signal,
         })
+        logo.addEventListener("contextmenu", openRebootMenu, { signal })
+        bindLongPress(logo, signal)
     })
+
+    // Reboot: the signal drops. The screen cuts to black, and after a beat
+    // a "no signal." box drifts around (bouncing off the edges, as
+    // real ones do) counting down to power save. Then black, and the page
+    // reloads with the boot flag cleared so the wake and logo boot play.
+    const CUT_MS = 600 // black before the box shows up
+    const COUNTDOWN = 3 // seconds of "power save in n"
+    const SLEEP_MS = 700 // black after the box goes, before the reload
+    const DRIFT = 55 // px per second
+    const powerOff = () => {
+        closeRebootMenu()
+        try {
+            sessionStorage.removeItem("logo-booted")
+            sessionStorage.setItem("rebooting", "true")
+        } catch {}
+
+        const screen = document.createElement("div")
+        screen.className = "reboot-screen"
+        screen.innerHTML = `<div class="reboot-osd" role="status">
+            <div class="reboot-osd-bar"><span>HDMI 1</span><span>1920 × 1080</span></div>
+            <div class="reboot-osd-body">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>
+                <div>
+                    <div class="reboot-osd-title">No signal<span>.</span></div>
+                    <div class="reboot-osd-line">Check the cable connection.</div>
+                    <div class="reboot-osd-line">Power save in <b>${COUNTDOWN}</b>s</div>
+                </div>
+            </div>
+        </div>`
+        document.body.append(screen)
+        const osd = screen.firstElementChild as HTMLElement
+        const count = osd.querySelector(".reboot-osd-line b")!
+
+        let x = 0
+        let y = 0
+        let vx = DRIFT * (Math.random() < 0.5 ? -1 : 1)
+        let vy = DRIFT * 0.7 * (Math.random() < 0.5 ? -1 : 1)
+        let last = 0
+        let frame = 0
+        const drift = (now: number) => {
+            const dt = last ? (now - last) / 1000 : 0
+            last = now
+            const maxX = innerWidth - osd.offsetWidth
+            const maxY = innerHeight - osd.offsetHeight
+            x += vx * dt
+            y += vy * dt
+            if (x < 0 || x > maxX) vx = -vx
+            if (y < 0 || y > maxY) vy = -vy
+            x = Math.max(0, Math.min(maxX, x))
+            y = Math.max(0, Math.min(maxY, y))
+            osd.style.transform = `translate(${x}px, ${y}px)`
+            frame = requestAnimationFrame(drift)
+        }
+
+        setTimeout(() => {
+            x = (innerWidth - osd.offsetWidth) / 2
+            y = (innerHeight - osd.offsetHeight) * 0.45
+            osd.style.visibility = "visible"
+            frame = requestAnimationFrame(drift)
+            let left = COUNTDOWN
+            const tick = setInterval(() => {
+                left -= 1
+                if (left > 0) {
+                    count.textContent = String(left)
+                    return
+                }
+                clearInterval(tick)
+                cancelAnimationFrame(frame)
+                osd.remove()
+                setTimeout(() => location.reload(), SLEEP_MS)
+            }, 1000)
+        }, CUT_MS)
+    }
+
+    // Right-click the logo: a lone "reboot." that forgets this session's boot
+    // and reloads, so the page boots from scratch.
+    let menu: HTMLDivElement | null = null
+    const closeRebootMenu = () => menu?.remove()
+    const openRebootMenu = (event: MouseEvent) => {
+        event.preventDefault()
+        // Android also fires contextmenu on a long press; phones get the
+        // power menu from bindLongPress instead.
+        if (lastPointer === "touch") return
+        if (!menu) {
+            menu = document.createElement("div")
+            menu.className = "logo-menu"
+            menu.setAttribute("role", "menu")
+            // Lucide rotate-ccw
+            menu.innerHTML = `<button type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Turn it off and on again</button>`
+            menu.querySelector("button")!.addEventListener("click", powerOff)
+            // Close on anything outside it: a click, Escape, scroll, resize.
+            const dismiss = (e: Event) => {
+                if (e.target !== menu && !menu!.contains(e.target as Node))
+                    closeRebootMenu()
+            }
+            addEventListener("pointerdown", dismiss, true)
+            addEventListener("scroll", closeRebootMenu, true)
+            addEventListener("resize", closeRebootMenu)
+            addEventListener("blur", closeRebootMenu)
+            addEventListener("keydown", e => {
+                if (e.key === "Escape") closeRebootMenu()
+            })
+            document.addEventListener("astro:before-swap", closeRebootMenu)
+        }
+        document.body.append(menu)
+        const { offsetWidth: w, offsetHeight: h } = menu
+        menu.style.left = `${Math.min(event.clientX, innerWidth - w - 8)}px`
+        menu.style.top = `${Math.min(event.clientY, innerHeight - h - 8)}px`
+        menu.querySelector("button")!.focus({ preventScroll: true })
+    }
+
+    // Phones: long-press the logo for the phone's own power menu (iOS: slide
+    // to power off; Android: one round button). Restarting shows a dot
+    // spinner, the screen goes black, and the page reloads into the same
+    // wake and boot as desktop.
+    const LONG_PRESS_MS = 450
+    const RESTARTING_MS = 1450
+    const FADE_MS = 350
+    const BLACK_MS = 200
+    let lastPointer = ""
+    let longPressFired = false
+    let sheet: HTMLDivElement | null = null
+    let sheetCleanup: (() => void) | null = null
+
+    const bindLongPress = (logo: HTMLElement, signal: AbortSignal) => {
+        let timer = 0
+        let x = 0
+        let y = 0
+        const clear = () => {
+            clearTimeout(timer)
+            timer = 0
+            logo.classList.remove("is-pressing")
+        }
+        logo.addEventListener(
+            "pointerdown",
+            e => {
+                lastPointer = e.pointerType
+                if (e.pointerType !== "touch") return
+                x = e.clientX
+                y = e.clientY
+                longPressFired = false
+                logo.classList.add("is-pressing")
+                timer = window.setTimeout(() => {
+                    clear()
+                    longPressFired = true
+                    navigator.vibrate?.(12)
+                    openPowerMenu()
+                }, LONG_PRESS_MS)
+            },
+            { signal },
+        )
+        logo.addEventListener(
+            "pointermove",
+            e => {
+                if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 10)
+                    clear()
+            },
+            { signal },
+        )
+        logo.addEventListener(
+            "pointerup",
+            () => {
+                clear()
+                // If the release lands on the sheet, the logo never gets the
+                // click, so don't leave the swallow armed.
+                if (longPressFired)
+                    setTimeout(() => (longPressFired = false), 400)
+            },
+            { signal },
+        )
+        logo.addEventListener("pointercancel", clear, { signal })
+        // The long press shouldn't also follow the logo's link home.
+        logo.addEventListener(
+            "click",
+            e => {
+                if (!longPressFired) return
+                longPressFired = false
+                e.preventDefault()
+                e.stopPropagation()
+            },
+            { signal, capture: true },
+        )
+    }
+
+    const ICON = (paths: string) =>
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
+    const RESTART_ICON = ICON(
+        '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    )
+    const POWER_ICON = ICON(
+        '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+    )
+    const X_ICON = ICON('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')
+    const isIOS = () =>
+        /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+
+    const closePowerMenu = (animate = true) => {
+        const current = sheet
+        if (!current || current.dataset.restarting !== undefined) return
+        sheet = null
+        sheetCleanup?.()
+        sheetCleanup = null
+        longPressFired = false
+        if (!animate) {
+            current.remove()
+            return
+        }
+        current.classList.add("is-closing")
+        const done = () => current.remove()
+        current.addEventListener("animationend", e => {
+            if (e.target === current) done()
+        })
+        setTimeout(done, 240)
+    }
+
+    // iOS gets "slide to power off"; everything else gets Android's single
+    // round button in the middle.
+    const openPowerMenu = () => {
+        if (sheet) return
+        const ios = isIOS()
+        const current = document.createElement("div")
+        sheet = current
+        current.className = "power-sheet"
+        current.dataset.os = ios ? "ios" : "android"
+        current.setAttribute("role", "dialog")
+        current.setAttribute("aria-modal", "true")
+        current.setAttribute("aria-label", "Power menu")
+        current.innerHTML = ios
+            ? `<div class="power-slide">
+                <button type="button" class="power-knob" aria-label="Slide to turn it off and on again">${POWER_ICON}</button>
+                <span class="power-slide-label">slide to turn it off and on again</span>
+            </div>
+            <button type="button" class="power-x"><span>${X_ICON}</span>Cancel</button>`
+            : `<button type="button" class="power-round"><span>${RESTART_ICON}</span>Turn it off and on again</button>`
+        document.body.append(current)
+
+        // Hold the page still underneath, and let Escape close it.
+        const root = document.documentElement
+        const overflow = root.style.overflow
+        const overscroll = document.body.style.overscrollBehavior
+        root.style.overflow = "hidden"
+        document.body.style.overscrollBehavior = "none"
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") closePowerMenu()
+        }
+        const onSwap = () => closePowerMenu(false)
+        document.addEventListener("keydown", onKey)
+        document.addEventListener("astro:before-swap", onSwap)
+        sheetCleanup = () => {
+            root.style.overflow = overflow
+            document.body.style.overscrollBehavior = overscroll
+            document.removeEventListener("keydown", onKey)
+            document.removeEventListener("astro:before-swap", onSwap)
+        }
+
+        current.addEventListener("click", e => {
+            if (current.dataset.restarting !== undefined) return
+            const target = e.target as Element
+            if (target.closest(".power-round")) restartAndroid(current)
+            else if (target === current || target.closest(".power-x"))
+                closePowerMenu()
+        })
+        if (ios) bindSlider(current)
+    }
+
+    // The knob follows the finger; as it travels the label and Cancel fade
+    // and the scrim darkens toward black. Let go short and it all eases back;
+    // past ~82% (or flicked) it commits.
+    const bindSlider = (current: HTMLDivElement) => {
+        const track = current.querySelector<HTMLElement>(".power-slide")!
+        const knob = current.querySelector<HTMLElement>(".power-knob")!
+        const label = current.querySelector<HTMLElement>(".power-slide-label")!
+        const cancel = current.querySelector<HTMLElement>(".power-x")!
+        let dragging = false
+        let start = 0
+        let dx = 0
+        let max = 0
+        let lastX = 0
+        let lastT = 0
+        let vx = 0
+        const apply = (animate: boolean) => {
+            const p = max ? dx / max : 0
+            current.classList.toggle("is-settling", animate)
+            knob.style.transition = animate
+                ? "transform 320ms var(--ease-out-strong)"
+                : "none"
+            knob.style.transform = `translateX(${dx}px)`
+            label.style.opacity = String(Math.max(0, 1 - p * 2))
+            cancel.style.opacity = String(Math.max(0, 1 - p * 1.6))
+            current.style.setProperty("--dim", String(0.65 + p * 0.35))
+        }
+        knob.addEventListener("pointerdown", e => {
+            if (current.dataset.restarting !== undefined) return
+            try {
+                knob.setPointerCapture(e.pointerId)
+            } catch {}
+            const pad = parseFloat(getComputedStyle(track).paddingLeft)
+            max = track.clientWidth - knob.offsetWidth - pad * 2
+            // Grab it mid-return from wherever it is right now.
+            const live = getComputedStyle(knob).transform
+            dx = live === "none" ? 0 : new DOMMatrix(live).m41
+            dragging = true
+            start = e.clientX - dx
+            lastX = e.clientX
+            lastT = e.timeStamp
+            vx = 0
+            apply(false)
+        })
+        knob.addEventListener("pointermove", e => {
+            if (!dragging) return
+            dx = Math.max(0, Math.min(max, e.clientX - start))
+            const dt = e.timeStamp - lastT
+            if (dt > 0) vx = 0.7 * vx + 0.3 * ((e.clientX - lastX) / dt)
+            lastX = e.clientX
+            lastT = e.timeStamp
+            apply(false)
+        })
+        const end = () => {
+            if (!dragging) return
+            dragging = false
+            if (dx + Math.max(0, vx) * 120 >= max * 0.82) {
+                dx = max
+                knob.style.transition = "transform 200ms var(--ease-out-strong)"
+                knob.style.transform = `translateX(${dx}px)`
+                restartIOS(current)
+            } else {
+                dx = 0
+                apply(true)
+            }
+        }
+        knob.addEventListener("pointerup", end)
+        knob.addEventListener("pointercancel", end)
+    }
+
+    const markRestarting = (current: HTMLDivElement) => {
+        current.dataset.restarting = ""
+        sheetCleanup?.()
+        sheetCleanup = null
+        try {
+            sessionStorage.removeItem("logo-booted")
+            sessionStorage.setItem("rebooting", "true")
+        } catch {}
+    }
+
+    const showSpinner = (current: HTMLDivElement, text: string) => {
+        const dots = Array.from(
+            { length: 12 },
+            (_, i) =>
+                `<i style="rotate:${i * 30}deg;animation-delay:${(i - 12) * 80}ms"></i>`,
+        ).join("")
+        current.removeAttribute("data-os")
+        current.innerHTML = `<div class="power-status" role="status">
+            <span class="power-spinner" aria-hidden="true">${dots}</span>
+            ${text}
+        </div>`
+    }
+
+    const powerDown = (current: HTMLDivElement) => {
+        setTimeout(() => {
+            current.classList.add("is-off")
+            current.style.setProperty("--dim", "1")
+            setTimeout(() => location.reload(), FADE_MS + BLACK_MS)
+        }, RESTARTING_MS)
+    }
+
+    // iOS: the controls dissolve on solid black, then only the spinner.
+    const restartIOS = (current: HTMLDivElement) => {
+        markRestarting(current)
+        current.classList.remove("is-settling")
+        current.classList.add("is-committing")
+        current.style.setProperty("--dim", "1")
+        setTimeout(() => {
+            current.classList.remove("is-committing")
+            showSpinner(current, "")
+        }, 220)
+        powerDown(current)
+    }
+
+    // Android: the button acknowledges the tap and leaves, the scrim deepens,
+    // then the spinner with "Restarting…".
+    const restartAndroid = (current: HTMLDivElement) => {
+        markRestarting(current)
+        navigator.vibrate?.(10)
+        current.querySelector(".power-round")?.classList.add("is-leaving")
+        current.classList.add("is-settling")
+        current.style.setProperty("--dim", "0.85")
+        setTimeout(() => showSpinner(current, "Restarting…"), 160)
+        powerDown(current)
+    }
 </script>

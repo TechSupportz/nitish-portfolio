@@ -184,12 +184,31 @@ details summary::-webkit-details-marker {
 /* Initial homepage boot: while the logo lights up in the corner, hold the
    rest of the page back and offset its entrance animations by --home-boot. */
 html[data-home-boot="true"] {
-    --home-boot: 1150ms;
+    --home-boot: 1495ms;
 }
 
 html[data-logo-boot="pending"][data-home-boot="true"] [data-home-enter],
 html[data-logo-boot="pending"][data-home-boot="true"] [data-nav-enter] {
     animation-play-state: paused !important;
+}
+
+/* Back from the logo's reboot easter egg: the page loads on pure black, sits
+   there a beat, then fades up to charcoal before the logo boots (the navbar
+   waits REBOOT_WAKE_MS: 450ms delay + 650ms fade). */
+html[data-reboot="true"] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #000;
+    pointer-events: none;
+    animation: reboot-wake 650ms ease-in-out 450ms forwards;
+}
+
+@keyframes reboot-wake {
+    to {
+        opacity: 0;
+    }
 }
 
 /* The client router swaps content without reloading the document. Keep the
