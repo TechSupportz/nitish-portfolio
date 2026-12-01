@@ -28,7 +28,7 @@ What ties the pages together:
 The **• / •• / ••• dot counts belong to Home only.** Other pages carry meaning
 in their labels.
 
-### Home dot matrix (`src/components/DotMatrix.tsx`)
+### Home dot matrix (`src/components/dotMatrix.ts`)
 
 - Icons are Lucide and light dots on the background grid itself, with a
   per-dot random "pixel" switch between icons.

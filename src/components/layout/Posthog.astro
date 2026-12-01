@@ -27,10 +27,24 @@
                             ".i.posthog.com",
                             "-assets.i.posthog.com",
                         ) + "/static/array.js"),
-                    (r =
-                        t.getElementsByTagName(
-                            "script",
-                        )[0]).parentNode.insertBefore(p, r))
+                    (r = t.getElementsByTagName("script")[0]))
+                // Parsing array.js is a ~100ms task on a slow phone, so hold it
+                // until the logo boot and homepage entrance are done. The stub
+                // queues every call until then.
+                var load = function () {
+                    r.parentNode.insertBefore(p, r)
+                }
+                var idle = function () {
+                    window.requestIdleCallback
+                        ? requestIdleCallback(load, { timeout: 2000 })
+                        : load()
+                }
+                var later = function () {
+                    setTimeout(idle, 2500)
+                }
+                t.readyState === "complete"
+                    ? later()
+                    : window.addEventListener("load", later, { once: true })
                 var u = e
                 for (
                     void 0 !== a ? (u = e[a] = []) : (a = "posthog"),

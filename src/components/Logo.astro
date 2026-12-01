@@ -4,6 +4,11 @@
 // unlit LED, a blurred glow, and the lit face. Only opacity ever animates.
 // The navbar script drives the boot (`is-boot` on the svg) and the hover
 // chase (--o / --go / --ho on the layers).
+//
+// The dot's breathing halo is its own svg behind the mark. Opacity on an
+// element inside an svg can't run on the compositor, so breathing it in there
+// repainted the blurred layer every frame, forever, on every page. On the
+// outer <svg> it's a compositor animation.
 type Props = {
     class?: string
 }
@@ -12,55 +17,72 @@ const { class: className } = Astro.props
 const layers = ["off", "g", "l"] as const
 ---
 
-<svg
-    class:list={["nlogo", className]}
-    viewBox="0 0 132 120"
-    role="img"
-    aria-label="nitish"
->
-    {layers.map(layer => (
-        <g class={`layer-${layer}`}>
-            <rect
-                class={`${layer} s1`}
-                x="0"
-                y="0"
-                width="30"
-                height="120"
-                rx="15"
-            />
-            <path
-                class={`${layer} s2`}
-                d="M51,0 A51,51 0 0 1 102,51 A15,15 0 0 1 72,51 A21,21 0 0 0 51,30 A15,15 0 0 1 51,0 Z"
-            />
-            <rect
-                class={`${layer} s3`}
-                x="72"
-                y="72"
-                width="30"
-                height="48"
-                rx="15"
-            />
-            <circle
-                class={`${layer} dot`}
-                data-matrix-origin={layer === "l" ? "" : undefined}
-                cx="120"
-                cy="108"
-                r="12"
-            />
-            {layer === "g" && (
-                <g class="halo-wrap">
-                    <circle class="halo" cx="120" cy="108" r="12" />
-                </g>
-            )}
+<span class:list={["nlogo-wrap", className]}>
+    <svg class="nlogo-halo" viewBox="0 0 132 120" aria-hidden="true">
+        <g class="layer-g">
+            <g class="halo-wrap">
+                <circle cx="120" cy="108" r="12" />
+            </g>
         </g>
-    ))}
-</svg>
+    </svg>
+    <svg class="nlogo" viewBox="0 0 132 120" role="img" aria-label="nitish">
+        {layers.map(layer => (
+            <g class={`layer-${layer}`}>
+                <rect
+                    class={`${layer} s1`}
+                    x="0"
+                    y="0"
+                    width="30"
+                    height="120"
+                    rx="15"
+                />
+                <path
+                    class={`${layer} s2`}
+                    d="M51,0 A51,51 0 0 1 102,51 A15,15 0 0 1 72,51 A21,21 0 0 0 51,30 A15,15 0 0 1 51,0 Z"
+                />
+                <rect
+                    class={`${layer} s3`}
+                    x="72"
+                    y="72"
+                    width="30"
+                    height="48"
+                    rx="15"
+                />
+                <circle
+                    class={`${layer} dot`}
+                    data-matrix-origin={layer === "l" ? "" : undefined}
+                    cx="120"
+                    cy="108"
+                    r="12"
+                />
+            </g>
+        ))}
+    </svg>
+</span>
 
 <style>
-    .nlogo {
+    .nlogo-wrap {
+        position: relative;
         display: block;
+    }
+
+    .nlogo,
+    .nlogo-halo {
+        display: block;
+        width: 100%;
         height: auto;
         overflow: visible;
+    }
+
+    .nlogo {
+        position: relative;
+    }
+
+    .nlogo-halo {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        animation: logo-breathe 2.6s ease-in-out infinite alternate;
     }
 
     rect,
@@ -91,12 +113,6 @@ const layers = ["off", "g", "l"] as const
 
     .halo-wrap {
         opacity: var(--ho, 1);
-    }
-
-    /* The dot keeps a soft glow, breathing like an online light. */
-    .halo {
-        opacity: 0.55;
-        animation: logo-breathe 2.6s ease-in-out infinite alternate;
     }
 
     .s2 {
@@ -133,7 +149,7 @@ const layers = ["off", "g", "l"] as const
         animation: logo-flash 333ms ease-out 990ms backwards;
     }
 
-    .is-boot .halo-wrap {
+    .nlogo-wrap:has(> .is-boot) .halo-wrap {
         animation: logo-on 333ms ease-out 990ms backwards;
     }
 
@@ -190,8 +206,13 @@ const layers = ["off", "g", "l"] as const
         .l,
         .g,
         .halo-wrap,
-        .halo {
+        .nlogo-halo {
             animation: none !important;
+        }
+
+        /* No breathing: rest where the old static halo sat */
+        .nlogo-halo {
+            opacity: 0.55;
         }
     }
 </style>

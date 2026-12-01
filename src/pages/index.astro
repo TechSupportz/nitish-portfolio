@@ -1,7 +1,7 @@
 ---
 import githubIcon from "@assets/github.svg"
 import linkedInIcon from "@assets/linkedIn.svg"
-import DotMatrix from "@components/DotMatrix"
+import DotMatrix from "@components/DotMatrix.astro"
 import IconButton from "@components/IconButton.astro"
 import { profileRoles } from "@content/profileRoles"
 import Layout from "@layouts/Layout.astro"
@@ -16,9 +16,8 @@ const scrollItemClass =
 <Layout title="Nitish" disableScroll>
     <div class="relative h-full w-full overflow-hidden">
         <DotMatrix
-            client:load
             icons={profileRoles.map(role => role.icon)}
-            className="fixed inset-x-0 top-0 h-[calc(72px+(100dvh-72px)*0.72)] max-h-[calc(72px+64rem)] w-full lg:h-[calc(72px+(100dvh-72px)*2/3)]"
+            class="fixed inset-x-0 top-0 h-[calc(72px+(100dvh-72px)*0.72)] max-h-[calc(72px+64rem)] w-full lg:h-[calc(72px+(100dvh-72px)*2/3)]"
         />
         <div class="relative flex h-full flex-col px-4 xs:px-6 md:px-8 lg:px-12 xl:px-16">
             <div class="relative flex min-h-[62%] items-end pt-6 pb-[5vh] lg:h-[60%] lg:pt-0 lg:pb-[5vh]">
