@@ -9,7 +9,7 @@
     --font-code: var(--font-fira-code), ui-monospace, monospace;
 
     --color-charcoal: #121212;
-    /* Brand gradient for things that light up (DotMatrix.tsx mirrors it) */
+    /* Brand gradient for things that light up (dotMatrix.ts mirrors it) */
     --color-grad-from: var(--color-sky-100);
     --color-grad-to: var(--color-blue-500);
 
@@ -45,7 +45,7 @@
     }
 }
 
-/* The dot grid, in one place: the home matrix (DotMatrix.tsx reads these on
+/* The dot grid, in one place: the home matrix (dotMatrix.ts reads these on
    layout) and every .dot-grid banner. Set the dot size; the rest follows the
    brand guide's ratios: dot:gap 3:4 for the grid (3pt dot, 7pt pitch), and lit
    icon dots at 2/3 of the pitch (its icon dot:gap of 2:1). */

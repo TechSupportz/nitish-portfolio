@@ -1,0 +1,43 @@
+---
+import { cn } from "@utils/cn"
+
+type Props = {
+    class?: string
+    // One icon per role (SVG path data on a 24x24 grid), lit up for $activeRole
+    icons: string[][]
+}
+
+const { class: className, icons } = Astro.props
+---
+
+<div
+    data-dot-matrix
+    data-icons={JSON.stringify(icons)}
+    aria-hidden="true"
+    class={cn("pointer-events-none", className)}
+>
+    <canvas class="absolute inset-0 size-full opacity-0 transition-opacity duration-700"></canvas>
+    <div
+        data-matrix-ripples
+        class="absolute inset-0"
+        style="display: none"
+    ></div>
+    <div
+        data-matrix-glow
+        class="absolute inset-0 bg-[url('/hdr-glow-icon.avif')] bg-no-repeat opacity-0"
+        style="display: none"
+    ></div>
+</div>
+
+<script>
+    import { onPageLoad } from "@utils/pageLifecycle"
+    import { mountDotMatrix } from "./dotMatrix"
+
+    // Plain script rather than a React island: no framework to download and
+    // hydrate while the logo boots
+    onPageLoad(() => {
+        const root = document.querySelector<HTMLElement>("[data-dot-matrix]")
+        if (!root) return
+        return mountDotMatrix(root, JSON.parse(root.dataset.icons ?? "[]"))
+    })
+</script>

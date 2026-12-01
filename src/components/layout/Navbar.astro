@@ -101,7 +101,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
     // Hover chase: the light travels stem -> shoulder -> leg -> dot. `mix`
     // eases between fully lit (0) and the chase (1), so neither end snaps.
     const makeMark = (host: HTMLElement) => {
-        const svg = host.querySelector("svg")!
+        const svg = host.querySelector("svg.nlogo")!
         const pick = (layer: string) =>
             [".s1", ".s2", ".s3", ".dot"].map(seg =>
                 host.querySelector<SVGElement>(`.${layer}${seg}`)!,
