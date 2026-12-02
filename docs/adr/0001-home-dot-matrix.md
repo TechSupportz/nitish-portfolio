@@ -1,0 +1,16 @@
+# Home dot matrix and tap ripple
+
+Icons and tap ripples live directly on the background dot grid (`src/components/dotMatrix.ts`) rather than on a separate layer or as smooth graphics, so every interaction reads as discrete LEDs on one panel.
+
+## Why
+
+- **Smooth melt at the tail:** Hard brightness steps alone made ripples blink out, so they melt out smoothly at the end.
+- **Full-icon coverage:** Any ring reaching the icon covers all of it even while fading, because half an icon looked broken.
+- **Surge trail:** Draws over a charcoal disc to hide the white base dot, and steps down in size more than brightness because dimmed colour went murky.
+- **HDR glow bounds & mask:** Icon switch and tap share one mask rebuild sized to the icon's box (not the hero) so per-frame repaints stay small and overlapping effects don't fight. Normal tap glow cuts out the icon's lit dots rather than its whole box to avoid a hard square edge in the ring.
+
+## Considered Options
+
+- **Icon grid:** Separate denser icon grid, halftone sizing, Phosphor icons, pulse on role change — dropped and not to bring back.
+- **Ripple look:** Smooth rings (read as "fluid dynamics"), single solid blue surge (`blue-400`, then `blue-500` — clashed with the icon's colours), trail glow on the intro ring (too glowy), fading the whole HDR icon glow on tap (clumsy), sparkling grid dots (too busy).
+- **Other tap effects tried and dropped:** White flare on lit dots, eased (slower) rings, blue-tinted pops on normal taps, inverting, a "refracted" flare, icon shadow, echo ring.
