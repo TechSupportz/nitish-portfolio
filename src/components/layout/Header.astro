@@ -11,10 +11,7 @@ const text = stop ? title.slice(0, -1) : title
 
 <div class="relative flex h-32 w-full flex-col justify-center xs:h-36 md:h-56">
     <div class="header-backdrop" aria-hidden="true">
-        <div class="blur-layer" style="--b: 1px; --end: 100%"></div>
-        <div class="blur-layer" style="--b: 3px; --end: 88%"></div>
-        <div class="blur-layer" style="--b: 6px; --end: 74%"></div>
-        <div class="blur-layer" style="--b: 12px; --end: 60%"></div>
+        <div class="header-blur"></div>
         <div class="header-tint"></div>
         <div class="header-dots dot-grid"></div>
     </div>
@@ -38,28 +35,34 @@ const text = stop ? title.slice(0, -1) : title
         inset: 0;
     }
 
-    /* Progressive blur: each layer is stronger and stops sooner, so the blur
-       ramps up toward the navbar instead of ending on one hard edge. */
-    .blur-layer {
-        backdrop-filter: blur(var(--b));
-        mask-image: linear-gradient(
-            to bottom,
-            black 30%,
-            transparent var(--end)
-        );
+    /* One blur band, no mask. Stacked, masked backdrop-filters are the
+       priciest thing a fixed header can hold, and Ardia (Chromium) dropped
+       the whole backdrop for a frame when a page opened. The band stops
+       where the tint is still dark enough to hide its edge, and runs
+       --overhang further down, clipped off: backdrop-filter clamps at its
+       box edge, so text crossing that edge would smear into vertical
+       streaks. */
+    .header-backdrop > .header-blur {
+        --overhang: 48px;
+        bottom: auto;
+        height: calc(75% + var(--overhang));
+        backdrop-filter: blur(6px);
+        clip-path: inset(0 0 var(--overhang) 0);
     }
 
-    /* Eased charcoal tint: solid under the navbar, easing out to nothing. */
+    /* Eased charcoal tint: solid under the navbar, easing out to nothing.
+       It holds solid through 45% so bright screenshots don't ghost
+       through the dots and strobe on a fast scroll. */
     .header-tint {
         background: linear-gradient(
             to bottom,
             rgb(18 18 18 / 1) 0%,
-            rgb(18 18 18 / 0.97) 35%,
-            rgb(18 18 18 / 0.9) 50%,
-            rgb(18 18 18 / 0.74) 62%,
-            rgb(18 18 18 / 0.5) 73%,
-            rgb(18 18 18 / 0.26) 83%,
-            rgb(18 18 18 / 0.08) 92%,
+            rgb(18 18 18 / 1) 45%,
+            rgb(18 18 18 / 0.96) 60%,
+            rgb(18 18 18 / 0.85) 70%,
+            rgb(18 18 18 / 0.62) 80%,
+            rgb(18 18 18 / 0.32) 89%,
+            rgb(18 18 18 / 0.1) 96%,
             rgb(18 18 18 / 0) 100%
         );
     }
