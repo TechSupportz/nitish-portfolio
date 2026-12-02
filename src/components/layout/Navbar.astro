@@ -224,10 +224,11 @@ const navLinks = getNavLinks(Astro.url.pathname)
             opacity 450ms ease-out;
     }
 
-    /* Phone power menu over a dimmed, heavily blurred page. --dim is the
-       scrim's alpha; the iOS slider drives it while you drag. */
+    /* Phone power menu over a dimmed, blurred page. --dim is the scrim's
+       alpha; the iOS slider drives it while you drag. Android is lighter
+       and softer so the page reads through; iOS is darker and frosted. */
     :global(.power-sheet) {
-        --dim: 0.72;
+        --dim: 0.5;
         position: fixed;
         inset: 0;
         z-index: 100;
@@ -235,8 +236,8 @@ const navLinks = getNavLinks(Astro.url.pathname)
         align-items: center;
         justify-content: center;
         background: rgb(0 0 0 / var(--dim));
-        backdrop-filter: blur(28px) saturate(1.2);
-        -webkit-backdrop-filter: blur(28px) saturate(1.2);
+        backdrop-filter: blur(22px) saturate(1.15);
+        -webkit-backdrop-filter: blur(22px) saturate(1.15);
         touch-action: none;
         -webkit-user-select: none;
         user-select: none;
@@ -306,6 +307,8 @@ const navLinks = getNavLinks(Astro.url.pathname)
        bottom. */
     :global(.power-sheet[data-os="ios"]) {
         --dim: 0.65;
+        backdrop-filter: blur(38px) saturate(1.4);
+        -webkit-backdrop-filter: blur(38px) saturate(1.4);
         flex-direction: column;
         justify-content: space-between;
         padding: calc(
@@ -315,8 +318,6 @@ const navLinks = getNavLinks(Astro.url.pathname)
             calc(
                 clamp(1.25rem, 8dvh, 4.5rem) + env(safe-area-inset-bottom, 0px)
             );
-        backdrop-filter: blur(38px) saturate(1.4);
-        -webkit-backdrop-filter: blur(38px) saturate(1.4);
     }
 
     :global(.power-slide) {
