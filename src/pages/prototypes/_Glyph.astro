@@ -1,0 +1,11 @@
+---
+// 3 x 3 LED glyph: all lit when closed, only the X lit when its
+// [data-nav-root] is open.
+const X_DOTS = [0, 2, 4, 6, 8]
+---
+
+<span class="mn-glyph" aria-hidden="true">
+    {Array.from({ length: 9 }, (_, i) => (
+        <i data-x={X_DOTS.includes(i) ? "" : undefined}></i>
+    ))}
+</span>

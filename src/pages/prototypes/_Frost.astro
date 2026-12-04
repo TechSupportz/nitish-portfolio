@@ -1,0 +1,49 @@
+---
+// The frosted full-screen menu. Its dots light outward from --ox / --oy,
+// which the page script sets to the centre of whichever button opened it.
+import Highlight from "@components/Highlight.astro"
+
+const links = ["so far", "projects", "contact"]
+const elsewhere = [
+    ["GitHub", "https://github.tnitish.com/"],
+    ["LinkedIn", "https://linkedin.tnitish.com/"],
+    ["email", "mailto:contact@tnitish.com"],
+]
+---
+
+<div class="mn-frost" data-menu-close>
+    <div class="mn-frost-lit p-dotgrid" aria-hidden="true"></div>
+    <nav class="mn-frost-body" aria-label="Main">
+        <ul class="flex flex-col gap-3">
+            {links.map((label, i) => (
+                <li style={`--i: ${i}`} class="mn-stagger">
+                    <a
+                        href="#"
+                        data-nav-link={label}
+                        data-active={label === "projects" ? "" : undefined}
+                        class="group font-display text-5xl font-extrabold"
+                    >
+                        <Highlight>{label}</Highlight>
+                        <span class="mn-stop">.</span>
+                    </a>
+                </li>
+            ))}
+        </ul>
+        <div class="p-rule mn-stagger my-8" style="--i: 3"></div>
+        <p class="mn-stagger mb-3 text-sm text-white/50" style="--i: 4">
+            elsewhere
+        </p>
+        <ul
+            class="mn-stagger flex gap-6 font-display text-lg font-semibold"
+            style="--i: 4"
+        >
+            {elsewhere.map(([label, href]) => (
+                <li>
+                    <a href={href} target="_blank" class="group">
+                        <Highlight>{label}</Highlight>
+                    </a>
+                </li>
+            ))}
+        </ul>
+    </nav>
+</div>

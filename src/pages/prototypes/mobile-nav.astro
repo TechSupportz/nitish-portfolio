@@ -1,0 +1,344 @@
+---
+// Mobile nav, frosted menu: button layouts. The menu itself is the same in
+// every variant (after ChatGPT's iOS sidebar); only the button that opens
+// it moves. Best viewed at phone width. Tapping a link fakes the
+// navigation in place.
+import Frost from "./_Frost.astro"
+import Glyph from "./_Glyph.astro"
+import NavMock from "./_NavMock.astro"
+import Picker from "./_Picker.astro"
+import Shell from "./_Shell.astro"
+---
+
+<Shell title="mobile nav · prototype" bare>
+    <div id="stage"></div>
+
+    <!-- 1 · Pill, right: glyph + "menu", where a right thumb rests. -->
+    <template data-proto-variant>
+        <div data-nav-root>
+            <NavMock />
+            <Frost />
+            <button
+                type="button"
+                class="mn-btn mn-pill mn-right"
+                data-menu-toggle
+                aria-expanded="false"
+                aria-label="Menu"
+            >
+                <Glyph />
+                <span class="mn-swap"><span>menu</span><span>close</span></span>
+            </button>
+        </div>
+    </template>
+
+    <!-- 2 · Pill, centre: same pill, either thumb, reads like a tab bar. -->
+    <template data-proto-variant>
+        <div data-nav-root>
+            <NavMock />
+            <Frost />
+            <button
+                type="button"
+                class="mn-btn mn-pill mn-centre"
+                data-menu-toggle
+                aria-expanded="false"
+                aria-label="Menu"
+            >
+                <Glyph />
+                <span class="mn-swap"><span>menu</span><span>close</span></span>
+            </button>
+        </div>
+    </template>
+
+    <!-- 3 · Circle: glyph only, the quietest. Relies on the dots reading as
+         "more". -->
+    <template data-proto-variant>
+        <div data-nav-root>
+            <NavMock />
+            <Frost />
+            <button
+                type="button"
+                class="mn-btn mn-circle mn-right"
+                data-menu-toggle
+                aria-expanded="false"
+                aria-label="Menu"
+            >
+                <Glyph />
+            </button>
+        </div>
+    </template>
+
+    <!-- 4 · Bar: a full-width bottom bar, where you are on the left, menu
+         on the right. The whole bar opens it. -->
+    <template data-proto-variant>
+        <div data-nav-root>
+            <NavMock />
+            <Frost />
+            <button
+                type="button"
+                class="mn-btn mn-bar"
+                data-menu-toggle
+                aria-expanded="false"
+                aria-label="Menu"
+            >
+                <span class="mn-swap">
+                    <span><span data-crumb>projects</span><span class="p-stop">.</span></span>
+                    <span class="text-white/50">where to?</span>
+                </span>
+                <span class="flex items-center gap-3">
+                    <span class="mn-swap"><span>menu</span><span>close</span></span>
+                    <Glyph />
+                </span>
+            </button>
+        </div>
+    </template>
+
+    <Picker
+        names={["pill right", "pill centre", "circle", "bar"]}
+        position="top"
+    />
+</Shell>
+
+<style is:global>
+    /* ---------- the menu ---------- */
+
+    .mn-stop {
+        color: var(--accent);
+        opacity: 0;
+        transition: opacity 200ms ease-out;
+    }
+
+    [data-active] > .mn-stop {
+        opacity: 1;
+    }
+
+    .mn-frost {
+        position: fixed;
+        z-index: 30;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 0 24px calc(112px + env(safe-area-inset-bottom));
+        background: rgb(18 18 18 / 0.6);
+        -webkit-backdrop-filter: blur(24px) saturate(1.2);
+        backdrop-filter: blur(24px) saturate(1.2);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 300ms var(--ease-out-strong),
+            visibility 0s 300ms;
+    }
+
+    [data-open] .mn-frost {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 300ms var(--ease-out-strong);
+    }
+
+    /* The dots light outward from the button that opened the menu. */
+    .mn-frost-lit {
+        --dot-alpha: 0.16;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        clip-path: circle(0 at var(--ox, 50%) var(--oy, 100%));
+        transition: clip-path 600ms var(--ease-out-strong);
+    }
+
+    [data-open] .mn-frost-lit {
+        clip-path: circle(150% at var(--ox, 50%) var(--oy, 100%));
+    }
+
+    .mn-frost-body {
+        position: relative;
+    }
+
+    .mn-stagger {
+        --i: 0;
+        opacity: 0;
+        translate: 0 16px;
+        filter: blur(6px);
+        transition:
+            opacity 200ms ease-out,
+            translate 200ms ease-out,
+            filter 200ms ease-out;
+    }
+
+    [data-open] .mn-stagger {
+        opacity: 1;
+        translate: 0 0;
+        filter: blur(0);
+        transition:
+            opacity 400ms var(--ease-out-strong),
+            translate 500ms var(--ease-out-strong),
+            filter 400ms var(--ease-out-strong);
+        transition-delay: calc(80ms + var(--i) * 45ms);
+    }
+
+    /* ---------- the button ---------- */
+
+    .mn-btn {
+        position: fixed;
+        z-index: 40;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        height: 52px;
+        border-radius: 999px;
+        background: rgb(18 18 18 / 0.72);
+        -webkit-backdrop-filter: blur(16px) saturate(1.4);
+        backdrop-filter: blur(16px) saturate(1.4);
+        box-shadow:
+            inset 0 0 0 1px rgb(255 255 255 / 0.08),
+            0 8px 24px rgb(0 0 0 / 0.4);
+        font-family: var(--font-display);
+        font-weight: 700;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: scale 150ms ease-out;
+    }
+
+    .mn-btn:active {
+        scale: 0.96;
+    }
+
+    .mn-pill {
+        gap: 10px;
+        padding: 0 22px 0 20px;
+    }
+
+    .mn-circle {
+        justify-content: center;
+        width: 52px;
+    }
+
+    .mn-bar {
+        left: 16px;
+        right: 16px;
+        justify-content: space-between;
+        padding: 0 22px 0 24px;
+    }
+
+    .mn-right {
+        right: 16px;
+    }
+
+    .mn-centre {
+        left: 50%;
+        translate: -50% 0;
+    }
+
+    /* 3 x 3 LED glyph. Open: only the X stays lit, the rest drop to 35%. */
+    .mn-glyph {
+        display: grid;
+        grid-template-columns: repeat(3, 4px);
+        gap: 3px;
+    }
+
+    .mn-glyph i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #fff;
+        transition: opacity 200ms ease-out;
+    }
+
+    [data-open] .mn-glyph i:not([data-x]) {
+        opacity: 0.35;
+    }
+
+    /* Two labels stacked in one cell, so swapping them never resizes the
+       button. */
+    .mn-swap {
+        display: grid;
+        justify-items: start;
+    }
+
+    .mn-swap > span {
+        grid-area: 1 / 1;
+        transition: opacity 150ms ease-out;
+    }
+
+    .mn-swap > span:last-child,
+    [data-open] .mn-swap > span:first-child {
+        opacity: 0;
+    }
+
+    [data-open] .mn-swap > span:last-child {
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .mn-frost,
+        .mn-frost-lit,
+        .mn-stagger {
+            transition-duration: 0s !important;
+            transition-delay: 0s !important;
+        }
+    }
+</style>
+
+<script>
+    // Delegated, so it works whichever variant the picker mounts and
+    // whether or not the first proto:mount beat this script.
+    const rootOf = (el: Element | null) =>
+        el?.closest<HTMLElement>("[data-nav-root]") ?? null
+
+    const setOpen = (root: HTMLElement, open: boolean) => {
+        if (open) {
+            // Light the dots outward from the button's centre.
+            const button = root.querySelector("[data-menu-toggle]")
+            const rect = button?.getBoundingClientRect()
+            if (rect) {
+                root.style.setProperty("--ox", `${rect.x + rect.width / 2}px`)
+                root.style.setProperty("--oy", `${rect.y + rect.height / 2}px`)
+            }
+        }
+        root.toggleAttribute("data-open", open)
+        root.querySelectorAll("[data-menu-toggle]").forEach(button =>
+            button.setAttribute("aria-expanded", String(open)),
+        )
+    }
+
+    document.addEventListener("click", event => {
+        const target = event.target as Element
+
+        const link = target.closest<HTMLElement>("[data-nav-link]")
+        if (link) {
+            event.preventDefault()
+            const root = rootOf(link)
+            if (!root) return
+            const label = link.dataset.navLink!
+            root.querySelectorAll<HTMLElement>("[data-nav-link]").forEach(a =>
+                a.toggleAttribute("data-active", a.dataset.navLink === label),
+            )
+            root.querySelectorAll("[data-page-title], [data-crumb]").forEach(
+                el => (el.textContent = label),
+            )
+            setOpen(root, false)
+            scrollTo({ top: 0 })
+            return
+        }
+
+        const toggle = target.closest("[data-menu-toggle]")
+        if (toggle) {
+            const root = rootOf(toggle)
+            if (root) setOpen(root, !root.hasAttribute("data-open"))
+            return
+        }
+
+        // Tapping empty frost closes; taps on the menu's own content don't.
+        const close = target.closest("[data-menu-close]")
+        if (close && (target === close || !target.closest("a, nav"))) {
+            const root = rootOf(close)
+            if (root) setOpen(root, false)
+        }
+    })
+
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return
+        document
+            .querySelectorAll<HTMLElement>("[data-nav-root][data-open]")
+            .forEach(root => setOpen(root, false))
+    })
+</script>
