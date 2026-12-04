@@ -18,7 +18,15 @@ const { groups } = Astro.props
 <style is:global>
     /* The script slides the listing to follow you; it isn't scrolled by
        hand. A fade at the top, as tall as the distance moved (up to 48px),
-       shows when lines have slid off. */
+       shows when lines have slid off. Registered as non-inheriting: the
+       follow writes it every frame, and an inherited variable would restyle
+       every line of the listing each time. */
+    @property --ls-fade {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+    }
+
     .ls-scroll {
         mask-image: linear-gradient(
             to bottom,

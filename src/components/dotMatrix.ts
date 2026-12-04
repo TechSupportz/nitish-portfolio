@@ -140,16 +140,44 @@ const revealArrival = (distance: number, reach: number) =>
 const COLOR_SHIFT = 2
 const ALPHA_STEPS = 128
 const batches = new Map<number, Path2D>()
-// Cached: the same few hundred keys come up every frame
+// A batch key is its colour (key >> 8) plus its alpha step (key & 255).
+// Cached: the same few dozen colours come up every frame
 const batchColors = new Map<number, string>()
-const batchColor = (key: number) => {
-    let color = batchColors.get(key)
-    if (color) return color
+const batchColor = (color: number) => {
+    let css = batchColors.get(color)
+    if (css) return css
     const q = (shift: number) =>
-        (((key >> shift) & 63) << COLOR_SHIFT) + (1 << (COLOR_SHIFT - 1))
-    color = `rgba(${q(20)},${q(14)},${q(8)},${(key & 255) / ALPHA_STEPS})`
-    batchColors.set(key, color)
-    return color
+        (((color >> shift) & 63) << COLOR_SHIFT) + (1 << (COLOR_SHIFT - 1))
+    css = `rgb(${q(12)},${q(6)},${q(0)})`
+    batchColors.set(color, css)
+    return css
+}
+// Fills each batch, sorted so batches sharing a colour run together: the
+// colour is set once per run and the alpha goes through globalAlpha.
+// Setting fillStyle parses the colour string every time, and with a few
+// hundred rgba() strings a frame that parsing was a large part of a frame
+let batchKeys = new Float64Array(256)
+const fillBatches = (
+    ctx: CanvasRenderingContext2D,
+    paths: Map<number, Path2D>,
+) => {
+    if (paths.size > batchKeys.length) {
+        batchKeys = new Float64Array(paths.size * 2)
+    }
+    let n = 0
+    for (const key of paths.keys()) batchKeys[n++] = key
+    const keys = batchKeys.subarray(0, n).sort()
+    let color = -1
+    for (let i = 0; i < n; i++) {
+        const key = keys[i]
+        if (key >> 8 !== color) {
+            color = key >> 8
+            ctx.fillStyle = batchColor(color)
+        }
+        ctx.globalAlpha = (key & 255) / ALPHA_STEPS
+        ctx.fill(paths.get(key)!)
+    }
+    ctx.globalAlpha = 1
 }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
@@ -160,6 +188,21 @@ const fadeMask = (progress: number) =>
     progress <= 0.5
         ? Math.pow(progress / 0.5, Math.log(0.5) / Math.log(0.3))
         : 1 - Math.pow((progress - 0.5) / 0.5, Math.log(0.5) / Math.log(0.6))
+
+declare global {
+    interface Window {
+        // Set once the first icon's reveal ring has left the grid
+        __matrixRevealed?: boolean
+    }
+}
+
+// Tells anything holding off until the reveal is over (PostHog's loader in
+// Posthog.astro) that it's done
+const announceRevealed = () => {
+    if (window.__matrixRevealed) return
+    window.__matrixRevealed = true
+    window.dispatchEvent(new Event("matrix:revealed"))
+}
 
 // Mounts the matrix inside `root` (see DotMatrix.astro), lighting one icon per
 // role (SVG path data on a 24x24 grid) for $activeRole. Returns the teardown.
@@ -246,6 +289,8 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         keep?: number
         // Last mask written to its HDR glow, to skip repeats
         glowMask?: string
+        // Last box its HDR glow was sized to (see draw)
+        glowBox?: string
     }[] = []
     const timers = new Set<ReturnType<typeof setTimeout>>()
     const later = (callback: () => void, ms: number) => {
@@ -608,13 +653,34 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
     const rippleHost = root.querySelector<HTMLDivElement>(
         "[data-matrix-ripples]",
     )
+    // Mask images are encoded with toBlob, which encodes off the frame,
+    // rather than toDataURL, which encodes there and then: the full-matrix
+    // PNG was an ~80ms task on the boot, and an icon's hole stalled the
+    // first tap's frame. Each layout bumps `maskBuild` so a stale encode
+    // finishing late is dropped
+    let maskBuild = 0
+    const objectUrls = new Set<string>()
+    const encode = (source: HTMLCanvasElement, done: (url: string) => void) => {
+        const build = maskBuild
+        source.toBlob(blob => {
+            if (!blob || build !== maskBuild) return
+            const url = URL.createObjectURL(blob)
+            objectUrls.add(url)
+            done(url)
+        })
+    }
+    const releaseMasks = () => {
+        maskBuild++
+        objectUrls.forEach(url => URL.revokeObjectURL(url))
+        objectUrls.clear()
+    }
+
     const buildRippleDotsMask = () => {
         if (!rippleHost) return
+        // Hidden until its mask is in, so a ring never glows unmasked
+        rippleHost.style.display = "none"
         // Skip the full-matrix mask entirely when ripples can't glow
-        if (!glowAllowed()) {
-            rippleHost.style.display = "none"
-            return
-        }
+        if (!glowAllowed()) return
         const scale = Math.min(2, window.devicePixelRatio || 1)
         const dotsCanvas = document.createElement("canvas")
         dotsCanvas.width = Math.ceil(box.width * scale)
@@ -635,33 +701,33 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
             }
             dotsCtx.fill()
         }
-        const value = `url(${dotsCanvas.toDataURL()}) 0 0 / 100% 100% no-repeat`
-        rippleHost.style.setProperty("mask", value)
-        rippleHost.style.setProperty("-webkit-mask", value)
-        rippleHost.style.display = "block"
+        encode(dotsCanvas, url => {
+            const value = `url(${url}) 0 0 / 100% 100% no-repeat`
+            rippleHost.style.setProperty("mask", value)
+            rippleHost.style.setProperty("-webkit-mask", value)
+            rippleHost.style.display = glowAllowed() ? "block" : "none"
+        })
     }
 
-    // The icon's box, cut out of a normal tap's glow
     // The icon's lit dots as a small mask image, cut out of a normal tap's
     // glow (cutting its whole box left a hard square edge in the ring).
-    // Built on first use per icon and layout
-    let iconHole: {
-        url: string
-        x: number
-        y: number
-        size: number
-        for: number
-    } | null = null
-    const getIconHole = () => {
-        if (iconHole?.for === active) return iconHole
-        const settled = iconSet(active)
+    // Encoded ahead for every icon once the page is idle (see layout); a
+    // tap that beats that builds its icon's hole on the spot
+    type THole = { url: string; x: number; y: number; size: number }
+    let iconHoles = new Map<number, THole>()
+    const drawIconHole = (index: number) => {
+        const settled = iconSet(index)
         const x = OFFSET + (icon.c0 - 1.5) * PITCH
         const y = OFFSET + (icon.r0 - 1.5) * PITCH
         const size = (icon.size + 2) * PITCH
         const scale = 2
         const holeCanvas = document.createElement("canvas")
         holeCanvas.width = holeCanvas.height = Math.ceil(size * scale)
-        const holeCtx = holeCanvas.getContext("2d")
+        // CPU-backed: encoding a GPU canvas reads its pixels back from the
+        // GPU synchronously, a stall that toBlob alone doesn't avoid
+        const holeCtx = holeCanvas.getContext("2d", {
+            willReadFrequently: true,
+        })
         if (!holeCtx || !settled) return null
         holeCtx.setTransform(scale, 0, 0, scale, -x * scale, -y * scale)
         holeCtx.beginPath()
@@ -678,8 +744,42 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
             }
         }
         holeCtx.fill()
-        iconHole = { url: holeCanvas.toDataURL(), x, y, size, for: active }
-        return iconHole
+        return { canvas: holeCanvas, x, y, size }
+    }
+    // One icon per idle callback, so no single one holds up a frame
+    let idleHoles = 0
+    const prepareIconHoles = (from = 0) => {
+        if (!glowAllowed() || !("requestIdleCallback" in window)) return
+        cancelIdleCallback(idleHoles)
+        idleHoles = requestIdleCallback(() => {
+            const index = icons.findIndex(
+                (_, i) => i >= from && !iconHoles.has(i),
+            )
+            if (index < 0) return
+            const hole = drawIconHole(index)
+            if (hole) {
+                encode(hole.canvas, url => {
+                    if (iconHoles.has(index)) return
+                    iconHoles.set(index, {
+                        url,
+                        x: hole.x,
+                        y: hole.y,
+                        size: hole.size,
+                    })
+                })
+            }
+            prepareIconHoles(index + 1)
+        })
+    }
+    const getIconHole = () => {
+        let hole = iconHoles.get(active)
+        if (hole) return hole
+        const drawn = drawIconHole(active)
+        if (!drawn) return null
+        const { x, y, size } = drawn
+        hole = { url: drawn.canvas.toDataURL(), x, y, size }
+        iconHoles.set(active, hole)
+        return hole
     }
     // The glow over a ring: full at the front, falling off over its lit
     // trail (`trail` px, roughly the canvas's exponential wake), and a
@@ -714,15 +814,19 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         const glow = document.createElement("div")
         Object.assign(glow.style, {
             position: "absolute",
-            inset: "0",
+            // Sized to its ring each frame (see draw)
+            left: "0",
+            top: "0",
+            width: "0",
+            height: "0",
             // Rings are tinted with the gradient across the matrix
             backgroundImage: "url('/hdr-glow-ripple.avif')",
-            backgroundSize: "100% 100%",
             opacity: "0",
         })
         rippleHost.append(glow)
         wave.glow = glow
         wave.glowMask = undefined
+        wave.glowBox = undefined
     }
 
     const addRipple = (
@@ -749,6 +853,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
     }
 
     const clearRipples = () => {
+        if (ripples.some(wave => wave.wake)) announceRevealed()
         ripples.forEach(wave => wave.glow?.remove())
         ripples.length = 0
     }
@@ -779,7 +884,8 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
 
         placeIcon(gridTop)
         dotRadius = icon.fill ? DOT_RADIUS_MOBILE : DOT_RADIUS
-        iconHole = null
+        releaseMasks()
+        iconHoles = new Map()
         // Taps in flight were aimed at the old grid and icon; drop them
         for (let i = ripples.length - 1; i >= 0; i--) {
             if (!ripples[i].tap) continue
@@ -809,9 +915,10 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         iconSets = []
         if ("requestIdleCallback" in window) {
             cancelIdleCallback(idleRaster)
-            idleRaster = requestIdleCallback(() =>
-                icons.forEach((_, index) => iconSet(index)),
-            )
+            idleRaster = requestIdleCallback(() => {
+                icons.forEach((_, index) => iconSet(index))
+                prepareIconHoles()
+            })
         }
         outOrder = Float32Array.from({ length: cols * rows }, Math.random)
         inOrder = Float32Array.from({ length: cols * rows }, Math.random)
@@ -851,6 +958,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                 age > (ripples[i].keep ?? ripples[i].life) ||
                 waveRadius(ripples[i], age) > ripples[i].clear
             ) {
+                if (ripples[i].wake) announceRevealed()
                 ripples[i].glow?.remove()
                 ripples.splice(i, 1)
             }
@@ -859,6 +967,34 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
             if (!wave.glow) continue
             const age = Math.max(0, now - wave.t)
             const radius = waveRadius(wave, age)
+            // Follows the canvas's stepped front (the outer edge of the
+            // front dot), not the smooth radius, so it never lights a dot
+            // the canvas hasn't reached
+            const front = (Math.floor(radius / PITCH) + 0.5) * PITCH
+            // The layer covers just its ring's box (within the matrix), not
+            // the whole matrix: every step of the ring repaints and
+            // re-composites its masked layer, and that cost follows its area
+            const outer = (wave.tap ? front + 0.5 : radius + RIPPLE_WIDTH) + 1
+            const left = Math.max(0, Math.floor(wave.x - outer))
+            const top = Math.max(0, Math.floor(wave.y - outer))
+            const right = Math.min(box.width, Math.ceil(wave.x + outer))
+            const bottom = Math.min(box.height, Math.ceil(wave.y + outer))
+            const glowBox = `${left},${top},${right},${bottom}`
+            const boxMoved = glowBox !== wave.glowBox
+            if (boxMoved) {
+                wave.glowBox = glowBox
+                Object.assign(wave.glow.style, {
+                    left: `${left}px`,
+                    top: `${top}px`,
+                    width: `${Math.max(0, right - left)}px`,
+                    height: `${Math.max(0, bottom - top)}px`,
+                    backgroundSize: `${box.width}px ${box.height}px`,
+                    backgroundPosition: `${-left}px ${-top}px`,
+                })
+            }
+            // The ring's centre in the layer's own coordinates
+            const cx = wave.x - left
+            const cy = wave.y - top
             let ring: string
             let opacity: number
             if (wave.tap) {
@@ -868,35 +1004,29 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                     wave.glow = undefined
                     continue
                 }
-                // Follows the canvas's stepped front (the outer edge of the
-                // front dot), not the smooth radius, so it never lights a
-                // dot the canvas hasn't reached
-                const front = (Math.floor(radius / PITCH) + 0.5) * PITCH
                 // (The host's dot mask already fades it with the grid.) A
                 // normal tap leaves the icon's box to the icon glow, whose
                 // dots it switches off
                 const layers = [
-                    ringMask(
-                        wave.x,
-                        wave.y,
-                        front,
-                        wave.tap.trail * PITCH,
-                        0.5,
-                    ),
+                    ringMask(cx, cy, front, wave.tap.trail * PITCH, 0.5),
                 ]
                 const hole = wave.tap.surge ? null : getIconHole()
                 if (hole) layers.push(`url(${hole.url})`)
                 ring = layers.join(", ")
-                if (wave.glowMask === undefined) {
-                    // mask-image takes no position or size, so the hole's
-                    // goes in the matching mask-position/size lists
-                    const prefix = MASK_IMAGE.startsWith("-webkit")
-                        ? "-webkit-"
-                        : ""
+                // mask-image takes no position or size, so the hole's goes
+                // in the matching mask-position/size lists
+                const prefix = MASK_IMAGE.startsWith("-webkit")
+                    ? "-webkit-"
+                    : ""
+                if (boxMoved || wave.glowMask === undefined) {
                     wave.glow.style.setProperty(
                         `${prefix}mask-position`,
-                        hole ? `0 0, ${hole.x}px ${hole.y}px` : "0 0",
+                        hole
+                            ? `0 0, ${hole.x - left}px ${hole.y - top}px`
+                            : "0 0",
                     )
+                }
+                if (wave.glowMask === undefined) {
                     wave.glow.style.setProperty(
                         `${prefix}mask-size`,
                         hole
@@ -925,7 +1055,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                     tapTail(age, wave.life)
             } else {
                 const inner = Math.max(0, radius - RIPPLE_WIDTH)
-                ring = `radial-gradient(circle at ${wave.x}px ${wave.y}px, transparent ${inner}px, #000 ${radius}px, transparent ${radius + RIPPLE_WIDTH}px)`
+                ring = `radial-gradient(circle at ${cx}px ${cy}px, transparent ${inner}px, #000 ${radius}px, transparent ${radius + RIPPLE_WIDTH}px)`
                 opacity = RIPPLE_HDR_ALPHA * waveFade(wave, age)
             }
             if (ring !== wave.glowMask) {
@@ -1083,23 +1213,53 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         const waves = ripples.map(wave => {
             // rAF's timestamp can trail a tap's performance.now() by a few ms
             const age = Math.max(0, now - wave.t)
+            const radius = waveRadius(wave, age)
+            const fade = waveFade(wave, age)
+            const tap = wave.tap ?? TAP_SOFT
+            // The band of distances where this ring can light a dot (a cell
+            // of slack each side), squared, so dots outside it are skipped
+            // before taking a square root. Only the ring's band is ever
+            // lit, but its bounding box soon covers the whole grid.
+            let near: number
+            let far: number
+            if (wave.wake) {
+                near = radius - REVEAL_WAKE_CUTOFF - PITCH
+                far = radius + RIPPLE_WIDTH + PITCH
+            } else {
+                // Rows behind the front before the trail rounds to off
+                const trail =
+                    fade * 2 * TAP_LEVELS > 1
+                        ? Math.ceil(tap.trail * Math.log(fade * 2 * TAP_LEVELS))
+                        : 0
+                const front = Math.floor(radius / PITCH)
+                near = (front - trail - 1) * PITCH
+                far = (front + 1) * PITCH
+            }
             return {
                 x: wave.x,
                 y: wave.y,
                 wake: wave.wake,
-                radius: waveRadius(wave, age),
-                fade: waveFade(wave, age),
-                tap: wave.tap ?? TAP_SOFT,
+                radius,
+                fade,
+                tap,
                 pops: wave.pops ?? false,
                 tail: tapTail(age, wave.life),
+                nearSq: near > 0 ? near * near : -1,
+                farSq: far * far,
             }
         })
         const unveilSq =
             unveilRadius === Infinity ? Infinity : unveilRadius ** 2
         const spotSq = SPOT_RADIUS ** 2
 
+        // The icon's footprint (its raster reaches a dot past its box): the
+        // only dots an icon can light, so the only ones that need the
+        // switch and dimming worked out
+        const iconC0 = icon.c0 - 1
+        const iconC1 = icon.c0 + icon.size
         for (let r = r0; r <= r1; r++) {
             const m = mask[r]
+            const iconRow = r >= icon.r0 - 1 && r <= icon.r0 + icon.size
             for (let c = c0; c <= c1; c++) {
                 const id = r * cols + c
                 const x = OFFSET + c * PITCH
@@ -1112,7 +1272,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                 )
                     continue
 
-                if (target) {
+                if (target && iconRow && c >= iconC0 && c <= iconC1) {
                     if (reveal) {
                         // First icon: grow in as the full stop's ring passes
                         const grow =
@@ -1123,9 +1283,9 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                                           (now -
                                               reveal.t -
                                               revealArrival(
-                                                  Math.hypot(
-                                                      x - reveal.x,
-                                                      y - reveal.y,
+                                                  Math.sqrt(
+                                                      (x - reveal.x) ** 2 +
+                                                          (y - reveal.y) ** 2,
                                                   ),
                                                   reveal.reach,
                                               )) /
@@ -1187,8 +1347,21 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                     (target[id] > 0.5 ||
                         (since < SWITCH_MS && from[id] > 0.5)) &&
                     level > 0.05
-                for (const wave of waves) {
-                    const distance = Math.hypot(x - wave.x, y - wave.y)
+                for (let w = 0; w < waves.length; w++) {
+                    const wave = waves[w]
+                    const dx = x - wave.x
+                    const dy = y - wave.y
+                    const distanceSq = dx * dx + dy * dy
+                    // Icon dots only react to rings that pop them; any
+                    // other dot only to a ring whose band covers it
+                    if (
+                        iconDot && !wave.wake
+                            ? !wave.pops
+                            : distanceSq > wave.farSq ||
+                              distanceSq < wave.nearSq
+                    )
+                        continue
+                    const distance = Math.sqrt(distanceSq)
                     if (!wave.wake) {
                         if (!iconDot) {
                             // Whole dots behind the front: the front dot is
@@ -1424,10 +1597,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
             }
         }
 
-        for (const [key, path] of batches) {
-            ctx.fillStyle = batchColor(key)
-            ctx.fill(path)
-        }
+        fillBatches(ctx, batches)
         batches.clear()
         if (accentBatches.size > 0) {
             ctx.fillStyle = "#121212"
@@ -1436,10 +1606,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
                 ctx.fill(cover)
             }
             ctx.globalAlpha = 1
-            for (const [key, path] of accentBatches) {
-                ctx.fillStyle = batchColor(key)
-                ctx.fill(path)
-            }
+            fillBatches(ctx, accentBatches)
             accentBatches.clear()
             accentCovers.clear()
         }
@@ -1535,6 +1702,15 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
     const onPointerDown = (event: PointerEvent) => {
         // Nothing to ripple through until the reveal has uncovered the grid
         if (reduceMotion || unveil) return
+        // The phone menu and the logo's power menus cover the grid in a
+        // blurred backdrop: a ring under one can't be seen, and every frame
+        // of it makes that blur redraw
+        if (
+            (event.target as Element | null)?.closest?.(
+                "#drawer, .power-sheet, .logo-menu",
+            )
+        )
+            return
         const { x, y } = toLocal(event)
         const row = Math.round((y - OFFSET) / PITCH)
         if (x < 0 || x > box.width || row < 0 || row >= rows) return
@@ -1659,6 +1835,7 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         buildGlowMasks()
         resetGlow()
         buildRippleDotsMask()
+        prepareIconHoles()
         // Mid-reveal the reveal fades the glow in itself, when it gets there
         if (reveal && glowLayer) snapOpacity(glowLayer, "0")
         else fadeInGlow()
@@ -1710,7 +1887,9 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
     laidOutSize = `${box.width}x${box.height}`
     // First icon: radiate out from the corner logo's blue dot (right as it
     // locks on during the initial boot, or shortly after mount on revisit).
-    const origin = document.querySelector("[data-matrix-origin]")
+    // The navbar's logo: the phone menu holds a copy of it too, hidden on
+    // desktop, where it would start the ring from the corner
+    const origin = document.querySelector(".navbar [data-matrix-origin]")
     let unsubscribeBoot: (() => void) | undefined
     if (origin && !reduceMotion) {
         const pending = { t: -1, x: 0, y: 0, reach: 1, end: Infinity }
@@ -1810,6 +1989,8 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         from = new Float32Array(cols * rows)
         changedAt = performance.now()
         fadeInGlow()
+        // No reveal to wait for
+        announceRevealed()
     }
 
     window.addEventListener("pointermove", onPointerMove)
@@ -1820,6 +2001,8 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         cancelAnimationFrame(frame)
         if ("cancelIdleCallback" in window) cancelIdleCallback(idleRaster)
         clearRipples()
+        releaseMasks()
+        if ("cancelIdleCallback" in window) cancelIdleCallback(idleHoles)
         timers.forEach(clearTimeout)
         motionQuery.removeEventListener("change", onMotionChange)
         hdrQuery.removeEventListener("change", onHdrChange)
