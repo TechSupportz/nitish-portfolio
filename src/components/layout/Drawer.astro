@@ -1,8 +1,9 @@
 ---
-// Phone nav: a "menu" pill centred at the bottom, within either thumb's
-// reach, opens a full-screen frost. Opening sweeps a curved band of lit
-// dots up the grid, and each line of the menu rises in as the band reaches
-// it. Desktop has the inline links in Navbar instead.
+// Phone nav: a "more" pill in the bottom-right thumb corner opens a
+// full-screen frost. A ring of lit dots grows out of the pill to switch the
+// grid on, and each line of the menu rises in as the ring reaches it;
+// closing, the ring contracts back into the pill. Desktop has the inline
+// links in Navbar instead.
 import Highlight from "@components/Highlight.astro"
 import Logo from "@components/Logo.astro"
 import { getNavLinks } from "@utils/navLinks"
@@ -96,7 +97,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
             ))}
         </span>
         <span class="drawer-swap" aria-hidden="true">
-            <span>menu</span>
+            <span>more</span>
             <span>close</span>
         </span>
     </button>
@@ -126,7 +127,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
         /* Closing: holds while the ring contracts into the pill, then
            fades. --frost-out is set from the ring's timing. */
         transition:
-            opacity 150ms ease-out var(--frost-out, 0ms),
+            opacity 150ms var(--ease-out-strong) var(--frost-out, 0ms),
             visibility 0s calc(var(--frost-out, 0ms) + 150ms);
     }
 
@@ -163,9 +164,9 @@ const X_DOTS = [0, 2, 4, 6, 8]
         translate: 0 1rem;
         filter: blur(6px);
         transition:
-            opacity 150ms ease-out,
-            translate 150ms ease-out,
-            filter 150ms ease-out;
+            opacity 150ms var(--ease-out-strong),
+            translate 150ms var(--ease-out-strong),
+            filter 150ms var(--ease-out-strong);
         /* Set per element to when the closing ring reaches it. */
         transition-delay: var(--wave-out, 0ms);
     }
@@ -201,11 +202,9 @@ const X_DOTS = [0, 2, 4, 6, 8]
     .drawer-pill {
         position: fixed;
         z-index: 50;
-        inset-inline: 0;
-        bottom: calc(1rem + env(safe-area-inset-bottom));
-        width: fit-content;
+        right: 1.25rem;
+        bottom: calc(1.25rem + env(safe-area-inset-bottom));
         height: 3.25rem;
-        margin-inline: auto;
         display: flex;
         align-items: center;
         gap: 0.625rem;
@@ -306,7 +305,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
 </style>
 
 <script>
-    import { mountDrawerMatrix } from "@components/drawerMatrix"
+    import { type CloseStyle, mountDrawerMatrix } from "@components/drawerMatrix"
     import { isDrawerOpen } from "@store/uiStore"
     import { getNavLinks } from "@utils/navLinks"
 
@@ -372,6 +371,17 @@ const X_DOTS = [0, 2, 4, 6, 8]
             el.style.setProperty(name, `${Math.round(ms)}ms`)
         })
 
+    // Close overrides, for the closing prototype: data-close-ms,
+    // data-close-ease ("x1,y1,x2,y2") and data-close-ring="off" on #drawer.
+    // Production sets none.
+    const closeStyle = (): CloseStyle => {
+        const ease = drawer?.dataset.closeEase?.split(",").map(Number)
+        return {
+            ms: drawer?.dataset.closeMs ? Number(drawer.dataset.closeMs) : undefined,
+            ease: ease?.length === 4 ? (ease as [number, number, number, number]) : undefined,
+        }
+    }
+
     isDrawerOpen.subscribe(isOpen => {
         if (matrix) {
             // The ring grows out of the pill and lands back in it.
@@ -384,11 +394,13 @@ const X_DOTS = [0, 2, 4, 6, 8]
                 matrix.open(x, y)
                 timeLines("--wave-delay", matrix.arrival)
             } else {
-                matrix.close(x, y)
+                if (drawer?.dataset.closeRing !== "off") {
+                    matrix.close(x, y, closeStyle())
+                }
                 timeLines("--wave-out", matrix.departure)
                 drawer?.style.setProperty(
                     "--frost-out",
-                    `${Math.max(0, matrix.closeMs() - 120)}ms`,
+                    `${Math.round(Math.max(0, matrix.closeMs() - 120))}ms`,
                 )
             }
         }
