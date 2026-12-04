@@ -13,14 +13,17 @@ type Props = {
     headerTitle?: string
     disableScroll?: boolean
     noSelect?: boolean
+    // Stops the phone rubber-band bounce on pages that shouldn't scroll.
+    noOverscroll?: boolean
     center?: boolean
 }
 
-const { title, center, headerTitle, disableScroll, noSelect } = Astro.props
+const { title, center, headerTitle, disableScroll, noSelect, noOverscroll } =
+    Astro.props
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class:list={[{ "overscroll-none": noOverscroll }]}>
     <head>
         <ClientRouter fallback="swap" />
         <meta charset="UTF-8" />
@@ -89,7 +92,11 @@ const { title, center, headerTitle, disableScroll, noSelect } = Astro.props
     </head>
     <body
         class:list={[
-            { "lg:overflow-hidden": disableScroll, "select-none": noSelect },
+            {
+                "lg:overflow-hidden": disableScroll,
+                "select-none": noSelect,
+                "overscroll-none": noOverscroll,
+            },
         ]}
     >
         <Posthog />
