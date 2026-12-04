@@ -118,13 +118,13 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
         class="px-4 xs:px-6 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-14 md:px-8 md:pt-10 lg:px-12 lg:pt-12 xl:px-16"
     >
         <!-- Mobile (< 768px): extend the header's dot matrix seamlessly down
-             behind the LED year readout, which snaps 1:1 onto the same grid. -->
+             behind the LED year readout, snapped 1:1 onto the same grid. -->
         <div class="sf-mobile-bg md:hidden" aria-hidden="true"></div>
         <div class="sf-mobile-dots md:hidden" aria-hidden="true"></div>
         <!-- The readout: the year of the entry you're on, its dates, and on
              desktop a strip of the same LEDs showing every entry by quarter. -->
         <div
-            class="sf-band sf-enter z-20 self-start md:sticky md:z-10"
+            class="sf-band sf-enter self-start md:sticky md:z-10"
             aria-hidden="true"
         >
             <svg
@@ -145,12 +145,12 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
         <div class="sf-enter relative">
             <div
                 data-sf-main-rail
-                class="sf-rail absolute top-28 bottom-[calc(max(45vh,20rem)+4.5rem)] left-[0.875rem] xs:top-26 md:top-6"
+                class="sf-rail absolute top-26 bottom-[calc(max(45vh,20rem)+4.5rem)] left-[0.875rem] md:top-6"
                 aria-hidden="true"
             >
                 <div data-sf-fill class="sf-fill"></div>
             </div>
-            <ol class="pt-24 pb-[max(45vh,20rem)] pl-[4.75rem] xs:pt-22 md:pt-2">
+            <ol class="pt-22 pb-[max(45vh,20rem)] pl-[4.75rem] md:pt-2">
                 {entries.map(entry => {
                     const Icon = ICONS[entry.icon]
                     return (
@@ -352,8 +352,7 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
 <style is:global>
     /* Global because the readout's dots are made in JS. */
 
-    /* Sub-300ms opacity-only entrance so the mobile LED readout stays locked
-       onto its background dot grid and the timeline avoids a full-page blur. */
+    /* Sub-300ms opacity-only entrance without a full-page blur layer. */
     .sf-enter {
         animation: sf-fade-in 220ms ease-out both;
     }
@@ -365,9 +364,11 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
     }
 
     /* Phones: the header's dot grid continues down behind the LED year readout
-       so they read as one panel. Three layers keep Header.astro untouched:
-       1. .sf-mobile-bg (z-10) backs the header + readout in charcoal so entries
-          never bleed through, with a soft bottom fade.
+       so they read as one panel on the exact same --matrix-pitch as Home, kept
+       quieter via --banner-alpha so the heading and lit digits stay clear.
+       Three layers keep Header.astro untouched:
+       1. .sf-mobile-bg (z-10) backs the header + readout in charcoal with an
+          eased bottom fade so scrolling entries never bleed through.
        2. .sf-mobile-dots (z-20, mix-blend-mode: lighten) shares Header's exact
           top: 4.5rem grid origin and fills in where Header's dots fade out,
           without affecting white/blue heading text or double-brightening dots.
@@ -378,7 +379,7 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             inset-inline: 0;
             top: 0;
             z-index: 10;
-            height: calc(4.5rem + 20.5 * var(--matrix-pitch));
+            height: calc(4.5rem + 19.5 * var(--matrix-pitch));
             background: var(--color-charcoal);
             pointer-events: none;
         }
@@ -388,8 +389,15 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             position: absolute;
             inset-inline: 0;
             top: 100%;
-            height: 1.5rem;
-            background: linear-gradient(var(--color-charcoal), transparent);
+            height: 2rem;
+            background: linear-gradient(
+                to bottom,
+                rgb(18 18 18 / 1) 0%,
+                rgb(18 18 18 / 0.85) 28%,
+                rgb(18 18 18 / 0.5) 56%,
+                rgb(18 18 18 / 0.18) 80%,
+                rgb(18 18 18 / 0) 100%
+            );
         }
 
         .sf-mobile-dots {
@@ -397,18 +405,18 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             inset-inline: 0;
             top: 4.5rem;
             z-index: 20;
-            height: calc(21.5 * var(--matrix-pitch));
+            height: calc(21 * var(--matrix-pitch));
             pointer-events: none;
             mix-blend-mode: lighten;
             background-image: radial-gradient(
                 circle,
                 color-mix(
                         in srgb,
-                        white calc(var(--matrix-alpha) * 100%),
+                        white calc(var(--banner-alpha) * 100%),
                         var(--color-charcoal)
                     )
-                    calc(var(--matrix-dot) / 2 - 0.5px),
-                transparent calc(var(--matrix-dot) / 2 + 0.5px)
+                    calc(var(--matrix-radius) - 0.5px),
+                transparent calc(var(--matrix-radius) + 0.5px)
             );
             background-size: var(--matrix-pitch) var(--matrix-pitch);
             mask-image: linear-gradient(
@@ -416,7 +424,7 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                 transparent 0px,
                 transparent 52px,
                 black 72px,
-                black calc(100% - 32px),
+                black calc(100% - 36px),
                 transparent 100%
             );
         }
@@ -425,6 +433,7 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             position: fixed;
             top: calc(4.5rem + 11 * var(--matrix-pitch));
             left: calc(2 * var(--matrix-pitch));
+            z-index: 20;
             pointer-events: none;
         }
 
@@ -441,17 +450,17 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
 
     @media (width >= 28.5rem) and (width < 48rem) {
         .sf-mobile-bg {
-            height: calc(4.5rem + 21.5 * var(--matrix-pitch));
+            height: calc(4.5rem + 20.5 * var(--matrix-pitch));
         }
 
         .sf-mobile-dots {
-            height: calc(22.5 * var(--matrix-pitch));
+            height: calc(22 * var(--matrix-pitch));
             mask-image: linear-gradient(
                 to bottom,
                 transparent 0px,
                 transparent 60px,
                 black 82px,
-                black calc(100% - 32px),
+                black calc(100% - 36px),
                 transparent 100%
             );
         }
