@@ -34,6 +34,15 @@ const bezier = (x1: number, y1: number, x2: number, y2: number) => {
 
 type Points = readonly [number, number, number, number]
 
+// Curves are solved once per set of points, not once per play.
+const curves = new Map<string, ReturnType<typeof bezier>>()
+const curve = (points: Points) => {
+    const key = points.join()
+    let solved = curves.get(key)
+    if (!solved) curves.set(key, (solved = bezier(...points)))
+    return solved
+}
+
 // A curve from global.css's easing tokens, so the canvas moves on the same
 // curves as the CSS. Falls back to the token's value if it can't be read.
 const tokenCurve = (name: string, fallback: Points): Points => {
@@ -99,9 +108,8 @@ export const mountDrawerMatrix = (
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
     // Read when played, so they follow the tokens.
     const openEase = () =>
-        bezier(...tokenCurve("--ease-drawer", [0.32, 0.72, 0, 1]))
-    const closeCurve = () =>
-        tokenCurve("--ease-out-cubic", [0.33, 1, 0.68, 1])
+        curve(tokenCurve("--ease-drawer", [0.32, 0.72, 0, 1]))
+    const closeCurve = () => tokenCurve("--ease-out-cubic", [0.33, 1, 0.68, 1])
 
     let grid = readMatrixGrid()
     let width = 0
@@ -110,9 +118,22 @@ export const mountDrawerMatrix = (
     let cols = 0
     let rows = 0
     let laidOut = false
+    // What the canvases were last sized and drawn for; a matching layout
+    // skips reallocating them and redrawing the resting grid.
+    let sizedFor = ""
     const base = document.createElement("canvas")
     const baseCtx = base.getContext("2d")
-    const batches = new Map<number, Path2D>()
+    // Per-column brand tint, and the lit dots of one frame, reused across
+    // frames so drawing allocates nothing. Each lit dot is packed as
+    // key * DOT_SLOTS + index, so a plain numeric sort groups it by colour.
+    const DOT_SLOTS = 2 ** 20
+    let tintR = new Float64Array(0)
+    let tintG = new Float64Array(0)
+    let tintB = new Float64Array(0)
+    let litX = new Float64Array(0)
+    let litY = new Float64Array(0)
+    let litSize = new Float64Array(0)
+    let lit = new Float64Array(0)
 
     let frame = 0
     // The running ring: its centre (the pill), how far it travels, which
@@ -140,9 +161,12 @@ export const mountDrawerMatrix = (
             return false
         }
         grid = readMatrixGrid()
+        const nextDpr = Math.min(2, window.devicePixelRatio || 1)
+        const key = `${box.width}x${box.height}@${nextDpr}:${grid.dot}`
+        if (key === sizedFor) return (laidOut = true)
         width = box.width
         height = box.height
-        dpr = Math.min(2, window.devicePixelRatio || 1)
+        dpr = nextDpr
         canvas.width = base.width = Math.round(width * dpr)
         canvas.height = base.height = Math.round(height * dpr)
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -151,6 +175,20 @@ export const mountDrawerMatrix = (
         const { pitch, offset, dotRadius } = grid
         cols = Math.floor((width - offset) / pitch) + 1
         rows = Math.floor((height - offset) / pitch) + 1
+        tintR = new Float64Array(cols)
+        tintG = new Float64Array(cols)
+        tintB = new Float64Array(cols)
+        for (let c = 0; c < cols; c++) {
+            const across = cols > 1 ? c / (cols - 1) : 0.5
+            tintR[c] = SKY[0] + (BLUE[0] - SKY[0]) * across
+            tintG[c] = SKY[1] + (BLUE[1] - SKY[1]) * across
+            tintB[c] = SKY[2] + (BLUE[2] - SKY[2]) * across
+        }
+        const dots = cols * rows
+        litX = new Float64Array(dots)
+        litY = new Float64Array(dots)
+        litSize = new Float64Array(dots)
+        lit = new Float64Array(dots)
         const path = new Path2D()
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
@@ -163,6 +201,7 @@ export const mountDrawerMatrix = (
         baseCtx.clearRect(0, 0, width, height)
         baseCtx.fillStyle = `rgb(255 255 255 / ${BASE_ALPHA})`
         baseCtx.fill(path)
+        sizedFor = key
         laidOut = true
         return true
     }
@@ -212,7 +251,10 @@ export const mountDrawerMatrix = (
         const outside = (closing ? TAIL_ROWS : LEAD_ROWS) * pitch
 
         ctx.clearRect(0, 0, width, height)
-        if (radius - inside > 0) {
+        if (radius - inside >= reach - TAIL_ROWS * pitch) {
+            // The grid is on in every corner: no clip needed.
+            ctx.drawImage(base, 0, 0, width, height)
+        } else if (radius - inside > 0) {
             ctx.save()
             ctx.beginPath()
             ctx.arc(cx, cy, radius - inside, 0, Math.PI * 2)
@@ -222,16 +264,34 @@ export const mountDrawerMatrix = (
         }
 
         const outer = radius + outside
+        const hole = radius - inside
         const r0 = Math.max(0, Math.ceil((cy - outer - offset) / pitch))
         const r1 = Math.min(rows - 1, Math.floor((cy + outer - offset) / pitch))
+        let n = 0
         for (let r = r0; r <= r1; r++) {
             const y = offset + r * pitch
-            for (let c = 0; c < cols; c++) {
+            const dy = y - cy
+            // Only the columns this row's slice of the ring can touch: the
+            // outer circle's chord, less the inner one's. A column of slack
+            // each side; the distance test below still decides.
+            const span = Math.sqrt(Math.max(0, outer * outer - dy * dy))
+            const gap =
+                hole > Math.abs(dy) ? Math.sqrt(hole * hole - dy * dy) : 0
+            const c0 = Math.max(0, Math.floor((cx - span - offset) / pitch) - 1)
+            const c1 = Math.min(
+                cols - 1,
+                Math.ceil((cx + span - offset) / pitch) + 1,
+            )
+            const g0 = Math.ceil((cx - gap - offset) / pitch) + 1
+            const g1 = Math.floor((cx + gap - offset) / pitch) - 1
+            for (let c = c0; c <= c1; c++) {
+                if (c === g0 && g0 <= g1) c = g1 + 1
                 const x = offset + c * pitch
-                const dist = Math.hypot(x - cx, y - cy)
-                if (dist < radius - inside || dist > outer) continue
+                const dx = x - cx
+                const dist = Math.sqrt(dx * dx + dy * dy)
+                if (dist < hole || dist > outer) continue
                 // < 0 ahead of the front, > 0 behind it, in rows.
-                const d = ((closing ? dist - radius : radius - dist) / pitch)
+                const d = (closing ? dist - radius : radius - dist) / pitch
                 const shape =
                     d < 0
                         ? 1 - (-d / LEAD_ROWS) ** 2
@@ -245,26 +305,37 @@ export const mountDrawerMatrix = (
                 if (alpha < 0.01) continue
 
                 // White at rest, tinted along the brand gradient as it lights.
-                const across = cols > 1 ? c / (cols - 1) : 0.5
-                const tint = (i: number) =>
-                    255 + (SKY[i] + (BLUE[i] - SKY[i]) * across - 255) * level
+                const red = 255 + (tintR[c] - 255) * level
+                const green = 255 + (tintG[c] - 255) * level
+                const blue = 255 + (tintB[c] - 255) * level
                 const key =
-                    (((tint(0) >> COLOR_SHIFT) << 20) |
-                        ((tint(1) >> COLOR_SHIFT) << 14) |
-                        ((tint(2) >> COLOR_SHIFT) << 8)) +
+                    (((red >> COLOR_SHIFT) << 20) |
+                        ((green >> COLOR_SHIFT) << 14) |
+                        ((blue >> COLOR_SHIFT) << 8)) +
                     Math.round(alpha * ALPHA_STEPS)
-                let path = batches.get(key)
-                if (!path) batches.set(key, (path = new Path2D()))
-                const size = dotRadius * (1 + GROW * level)
-                path.moveTo(x + size, y)
-                path.arc(x, y, size, 0, Math.PI * 2)
+                litX[n] = x
+                litY[n] = y
+                litSize[n] = dotRadius * (1 + GROW * level)
+                lit[n] = key * DOT_SLOTS + n
+                n++
             }
         }
-        for (const [key, path] of batches) {
+        // One fill per colour. Lit dots never overlap, so order is free.
+        const sorted = lit.subarray(0, n).sort()
+        for (let i = 0; i < n;) {
+            const key = Math.floor(sorted[i] / DOT_SLOTS)
+            ctx.beginPath()
+            for (; i < n && Math.floor(sorted[i] / DOT_SLOTS) === key; i++) {
+                const j = sorted[i] - key * DOT_SLOTS
+                const x = litX[j]
+                const y = litY[j]
+                const size = litSize[j]
+                ctx.moveTo(x + size, y)
+                ctx.arc(x, y, size, 0, Math.PI * 2)
+            }
             ctx.fillStyle = batchColor(key)
-            ctx.fill(path)
+            ctx.fill()
         }
-        batches.clear()
 
         frame = requestAnimationFrame(draw)
     }
@@ -328,7 +399,7 @@ export const mountDrawerMatrix = (
                 y,
                 true,
                 style.ms ?? CLOSE_MS,
-                bezier(...(style.ease ?? closeCurve())),
+                curve(style.ease ?? closeCurve()),
                 from,
             )
         },
@@ -348,6 +419,11 @@ export const mountDrawerMatrix = (
         },
         // ms from now until the closing ring lands. 0 with none.
         closeMs: () => (ring?.closing ? Math.max(0, until(1)) : 0),
+        // Lay out ahead of the first open. No-op on desktop, where the
+        // frost has no box.
+        prepare() {
+            if (!ring) layout()
+        },
         resize(isOpen: boolean) {
             if (!isOpen) {
                 laidOut = false

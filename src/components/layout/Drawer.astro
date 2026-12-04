@@ -344,6 +344,12 @@ const X_DOTS = [0, 2, 4, 6, 8]
         matrix?.resize(isDrawerOpen.get())
     })
 
+    // Size the canvases and draw the resting grid while the phone is idle,
+    // so the first tap only has to start the ring.
+    const idle =
+        window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 500))
+    idle(() => matrix?.prepare())
+
     // Position of `el` inside `frost`, ignoring the entrance translate.
     const offsetIn = (el: HTMLElement, frost: HTMLElement) => {
         let x = 0
@@ -361,15 +367,26 @@ const X_DOTS = [0, 2, 4, 6, 8]
 
     // Time each line of the menu to the wave: it rises in as the band
     // passes it on the way up, and fades as the ring passes on the way out.
-    const timeLines = (name: string, at: (x: number, y: number) => number) =>
-        frost?.querySelectorAll<HTMLElement>(".drawer-stagger").forEach(el => {
+    // Reads every position before writing any delay, so the tap forces one
+    // layout instead of one per line.
+    const timeLines = (name: string, at: (x: number, y: number) => number) => {
+        if (!frost) return
+        const lines = [
+            ...frost.querySelectorAll<HTMLElement>(".drawer-stagger"),
+        ].map(el => {
             const { x, y } = offsetIn(el, frost)
-            const ms = at(
-                x + Math.min(el.offsetWidth / 2, 80),
-                y + el.offsetHeight / 2,
-            )
-            el.style.setProperty(name, `${Math.round(ms)}ms`)
+            return {
+                el,
+                ms: at(
+                    x + Math.min(el.offsetWidth / 2, 80),
+                    y + el.offsetHeight / 2,
+                ),
+            }
         })
+        for (const { el, ms } of lines) {
+            el.style.setProperty(name, `${Math.round(ms)}ms`)
+        }
+    }
 
     // Close overrides, for the closing prototype: data-close-ms,
     // data-close-ease ("x1,y1,x2,y2") and data-close-ring="off" on #drawer.
@@ -377,8 +394,13 @@ const X_DOTS = [0, 2, 4, 6, 8]
     const closeStyle = (): CloseStyle => {
         const ease = drawer?.dataset.closeEase?.split(",").map(Number)
         return {
-            ms: drawer?.dataset.closeMs ? Number(drawer.dataset.closeMs) : undefined,
-            ease: ease?.length === 4 ? (ease as [number, number, number, number]) : undefined,
+            ms: drawer?.dataset.closeMs
+                ? Number(drawer.dataset.closeMs)
+                : undefined,
+            ease:
+                ease?.length === 4
+                    ? (ease as [number, number, number, number])
+                    : undefined,
         }
     }
 
