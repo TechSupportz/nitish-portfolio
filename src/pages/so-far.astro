@@ -148,7 +148,9 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                 class="sf-rail absolute top-26 bottom-[calc(max(45vh,20rem)+4.5rem)] left-[0.875rem] md:top-6"
                 aria-hidden="true"
             >
-                <div data-sf-fill class="sf-fill"></div>
+                <div data-sf-fill class="sf-fill">
+                    <div class="sf-fill-dots"></div>
+                </div>
             </div>
             <ol class="pt-22 pb-[max(45vh,20rem)] pl-[4.75rem] md:pt-2">
                 {entries.map(entry => {
@@ -196,7 +198,9 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                                         class="sf-rail sf-side"
                                         aria-hidden="true"
                                     >
-                                        <span data-sf-fill class="sf-fill" />
+                                        <span data-sf-fill class="sf-fill">
+                                            <span class="sf-fill-dots" />
+                                        </span>
                                     </span>
                                     <svg
                                         class="sf-curve is-in"
@@ -529,7 +533,20 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             0 0 / 3px 7px repeat-y;
     }
 
+    /* The lit copy is uncovered by two opposite translates rather than a
+       clip-path: the window slides down by the filled height while the dots
+       inside slide back up by the same amount, so the dots never move and
+       only [0, filled] shows. A clip-path write repainted the rail on every
+       scroll step; transforms on their own layers don't. */
     .sf-fill {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        transform: translateY(-100%);
+        will-change: transform;
+    }
+
+    .sf-fill-dots {
         position: absolute;
         inset: 0;
         background: radial-gradient(
@@ -538,7 +555,24 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                 transparent 1.7px
             )
             0 0 / 3px 7px repeat-y;
-        clip-path: inset(0 0 100% 0);
+        transform: translateY(100%);
+        will-change: transform;
+    }
+
+    /* Phones' reading line: the light holds still while the timeline
+       scrolls under it, so glide it between updates rather than jump. The
+       window and its dots get the same transition, so they stay exact
+       opposites and the dots never move. */
+    [data-sf-line] .sf-fill,
+    [data-sf-line] .sf-fill-dots {
+        transition: transform 140ms var(--ease-out-cubic);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-sf-line] .sf-fill,
+        [data-sf-line] .sf-fill-dots {
+            transition: none;
+        }
     }
 
     /* Lanes sized for 36px LED ring nodes: main rail at left 0.875rem
@@ -801,6 +835,10 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             ),
         )
         let shown = ""
+        // Each dot's last --d and state: --d only delays a dot switching on,
+        // and an inline style write restyles its dot, so most dots are left
+        // alone on a change
+        const lastDelay = dots.map(row => row.map(() => ""))
         return (value: string | number, flip = 0) => {
             const text = String(value).padStart(4, " ")
             if (text === shown && !flip) return
@@ -819,15 +857,20 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                     const col = c % 6
                     const glyph = GLYPHS[text[Math.floor(c / 6)]] ?? GLYPHS[" "]
                     const real = col < 5 && glyph[r][col] === "1"
-                    node.style.setProperty(
-                        "--d",
-                        flip > 0 ? "0ms" : `${Math.max(0, c - firstCol) * 6}ms`,
-                    )
-                    node.classList.toggle(
-                        "on",
+                    const on =
                         col < 5 &&
-                            (flip > 0 && Math.random() < flip ? !real : real),
-                    )
+                        (flip > 0 && Math.random() < flip ? !real : real)
+                    if (on && !node.classList.contains("on")) {
+                        const delay =
+                            flip > 0
+                                ? "0ms"
+                                : `${Math.max(0, c - firstCol) * 6}ms`
+                        if (delay !== lastDelay[r][c]) {
+                            lastDelay[r][c] = delay
+                            node.style.setProperty("--d", delay)
+                        }
+                    }
+                    node.classList.toggle("on", on)
                 }),
             )
         }
@@ -922,8 +965,13 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
         }[] = []
         let gapTop = 0
         let maxScroll = 0
+        // Phones: the screen height of the reading line the light settles
+        // on, or null where the fixed readout band isn't shown
+        let readingLine: number | null = null
+        const band = document.querySelector<HTMLElement>(".sf-mobile-bg")
         let spans: {
             el: HTMLElement
+            dots: HTMLElement
             top: number
             height: number
             lastFilled: number
@@ -950,6 +998,20 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                 }))
             })
             gapTop = pageY(gap)
+            // 45% down the space the fixed band leaves below it, against
+            // the layout viewport: innerHeight grows and shrinks as a
+            // phone's URL bar slides, which would jump the line mid-scroll
+            const bandBottom =
+                band && getComputedStyle(band).display !== "none"
+                    ? band.getBoundingClientRect().bottom
+                    : null
+            root.toggleAttribute("data-sf-line", bandBottom !== null)
+            readingLine =
+                bandBottom === null
+                    ? null
+                    : bandBottom +
+                      (document.documentElement.clientHeight - bandBottom) *
+                          0.45
             maxScroll = Math.max(
                 0,
                 document.documentElement.scrollHeight -
@@ -957,7 +1019,9 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             )
             spans = fills.map(el => ({
                 el,
-                top: pageY(el),
+                dots: el.firstElementChild as HTMLElement,
+                // The rail it covers: the fill itself is translated
+                top: pageY(el.parentElement!),
                 height: el.offsetHeight,
                 lastFilled: -1,
             }))
@@ -984,16 +1048,36 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
                 maxScroll - Math.min(24, maxScroll * 0.15),
             )
             const p = maxScroll > 0 ? clamp(scrollY / reach, 0, 1) : 0
-            const at = p >= 1 ? born : first + (born - first) * p
+            // Phones: the band hides the top of the screen, so rather than
+            // creep along just under it, the light sits on the reading line
+            // from the start (the rail above it already lit), stays there
+            // while the timeline scrolls under it, and rises to "Born" at
+            // the end
+            const at =
+                readingLine !== null
+                    ? clamp(scrollY + readingLine, first, born)
+                    : p >= 1
+                      ? born
+                      : first + (born - first) * p
 
             spans.forEach(span => {
                 const raw = clamp(at - span.top, 0, span.height)
-                // Snap to the 7px dot pitch so no rail dot is ever sliced half-blue.
+                // Snap to the 7px dot pitch so no rail dot is ever sliced
+                // half-blue. Not on the phones' reading line: the light holds
+                // still there while dots scroll past, and hopping a whole dot
+                // at a time made it shiver. It moves by device pixels instead,
+                // so each dot turns blue as it crosses the line
+                const dpr = devicePixelRatio || 1
                 const filled =
-                    raw >= span.height ? span.height : Math.floor(raw / 7) * 7
+                    raw >= span.height
+                        ? span.height
+                        : readingLine !== null
+                          ? Math.round(raw * dpr) / dpr
+                          : Math.floor(raw / 7) * 7
                 if (filled === span.lastFilled) return
                 span.lastFilled = filled
-                span.el.style.clipPath = `inset(0 0 ${span.height - filled}px 0)`
+                span.el.style.transform = `translateY(${filled - span.height}px)`
+                span.dots.style.transform = `translateY(${span.height - filled}px)`
             })
             curveDots.forEach(dot => {
                 const on = dot.y <= at
@@ -1079,16 +1163,25 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
             if (!glitching) label.textContent = items[current].dataset.label!
         }
 
+        // Resizes only flag a re-measure for the next frame: phones fire
+        // resize and visualViewport resize over and over while the URL bar
+        // slides during a scroll, and measuring on each forced a layout
+        // mid-scroll.
         let frame = 0
+        let stale = false
         const schedule = () => {
             frame ||= requestAnimationFrame(() => {
                 frame = 0
+                if (stale) {
+                    stale = false
+                    measure()
+                }
                 update()
             })
         }
         const relayout = () => {
-            measure()
-            update()
+            stale = true
+            schedule()
         }
         addEventListener("scroll", schedule, { signal, passive: true })
         addEventListener("resize", relayout, { signal, passive: true })
@@ -1103,7 +1196,8 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
         document.fonts?.ready.then(() => {
             if (!signal.aborted) relayout()
         })
-        relayout()
+        measure()
+        update()
         return () => {
             cancelAnimationFrame(frame)
             observer.disconnect()

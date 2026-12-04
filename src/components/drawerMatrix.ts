@@ -89,15 +89,18 @@ const FAR_FADE = 0.5
 // Batched dot colours: RGB to 6 bits a channel, alpha to 1/ALPHA_STEPS.
 const COLOR_SHIFT = 2
 const ALPHA_STEPS = 128
+// A key is the colour (key >> 8) plus its alpha step (key & 255). Fills set
+// the colour once per run of keys sharing it and the alpha through
+// globalAlpha: setting fillStyle parses its string every time.
 const batchColors = new Map<number, string>()
-const batchColor = (key: number) => {
-    let color = batchColors.get(key)
-    if (color) return color
+const batchColor = (color: number) => {
+    let css = batchColors.get(color)
+    if (css) return css
     const q = (shift: number) =>
-        (((key >> shift) & 63) << COLOR_SHIFT) + (1 << (COLOR_SHIFT - 1))
-    color = `rgba(${q(20)},${q(14)},${q(8)},${(key & 255) / ALPHA_STEPS})`
-    batchColors.set(key, color)
-    return color
+        (((color >> shift) & 63) << COLOR_SHIFT) + (1 << (COLOR_SHIFT - 1))
+    css = `rgb(${q(12)},${q(6)},${q(0)})`
+    batchColors.set(color, css)
+    return css
 }
 
 export const mountDrawerMatrix = (
@@ -322,6 +325,7 @@ export const mountDrawerMatrix = (
         }
         // One fill per colour. Lit dots never overlap, so order is free.
         const sorted = lit.subarray(0, n).sort()
+        let color = -1
         for (let i = 0; i < n;) {
             const key = Math.floor(sorted[i] / DOT_SLOTS)
             ctx.beginPath()
@@ -333,9 +337,14 @@ export const mountDrawerMatrix = (
                 ctx.moveTo(x + size, y)
                 ctx.arc(x, y, size, 0, Math.PI * 2)
             }
-            ctx.fillStyle = batchColor(key)
+            if (key >> 8 !== color) {
+                color = key >> 8
+                ctx.fillStyle = batchColor(color)
+            }
+            ctx.globalAlpha = (key & 255) / ALPHA_STEPS
             ctx.fill()
         }
+        ctx.globalAlpha = 1
 
         frame = requestAnimationFrame(draw)
     }

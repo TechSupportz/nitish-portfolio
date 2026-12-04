@@ -453,7 +453,12 @@ const X_DOTS = [0, 2, 4, 6, 8]
         }
         // Flush the persisted drawer's open state after reparenting it.
         // Closing now lets its live CSS transition cover the incoming page.
-        drawer?.getBoundingClientRect()
+        // Only when it's open: the flush forces style and layout for the
+        // whole incoming page in the middle of the swap. A transition only
+        // needs the open style, so read a style rather than a box: that
+        // skips laying the new page out here
+        if (!isDrawerOpen.get() || !frost) return
+        void getComputedStyle(frost).opacity
         isDrawerOpen.set(false)
     })
 </script>

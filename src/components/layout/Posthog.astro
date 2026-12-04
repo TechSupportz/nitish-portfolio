@@ -29,18 +29,45 @@
                         ) + "/static/array.js"),
                     (r = t.getElementsByTagName("script")[0]))
                 // Parsing array.js is a ~100ms task on a slow phone, so hold it
-                // until the logo boot and homepage entrance are done. The stub
-                // queues every call until then.
+                // until the logo boot and homepage entrance are done: on Home,
+                // until the dot matrix's reveal ring has left the grid
+                // (dotMatrix.ts sends matrix:revealed), 10s at most; elsewhere
+                // 2.5s after load. The stub queues every call until then.
+                var loaded = false
                 var load = function () {
+                    if (loaded) return
+                    loaded = true
                     r.parentNode.insertBefore(p, r)
                 }
+                // Not mid-scroll either: idle time between scroll frames
+                // would let the parse land on one (So Far's first scroll)
+                var lastScroll = 0
+                window.addEventListener(
+                    "scroll",
+                    function () {
+                        lastScroll = Date.now()
+                    },
+                    { passive: true, capture: true },
+                )
                 var idle = function () {
+                    var wait = lastScroll + 600 - Date.now()
+                    if (wait > 0) return setTimeout(idle, wait)
                     window.requestIdleCallback
                         ? requestIdleCallback(load, { timeout: 2000 })
                         : load()
                 }
                 var later = function () {
-                    setTimeout(idle, 2500)
+                    if (
+                        !t.querySelector("[data-dot-matrix]") ||
+                        window.__matrixRevealed
+                    ) {
+                        setTimeout(idle, 2500)
+                        return
+                    }
+                    window.addEventListener("matrix:revealed", idle, {
+                        once: true,
+                    })
+                    setTimeout(idle, 10000)
                 }
                 t.readyState === "complete"
                     ? later()

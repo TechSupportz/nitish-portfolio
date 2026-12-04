@@ -7,6 +7,7 @@ Icons and tap ripples live directly on the background dot grid (`src/components/
 - **Smooth melt at the tail:** Hard brightness steps alone made ripples blink out, so they melt out smoothly at the end.
 - **Full-icon coverage:** Any ring reaching the icon covers all of it even while fading, because half an icon looked broken.
 - **Surge trail:** Draws over a charcoal disc to hide the white base dot, and steps down in size more than brightness because dimmed colour went murky.
+- **No taps through overlays:** Taps on the phone menu, power menu or logo menu don't ripple the grid: the ring can't be seen through their blurred backdrop, and each frame of it made that blur redraw.
 - **HDR glow bounds & mask:** Icon switch and tap share one mask rebuild sized to the icon's box (not the hero) so per-frame repaints stay small and overlapping effects don't fight. Normal tap glow cuts out the icon's lit dots rather than its whole box to avoid a hard square edge in the ring.
 
 ## Considered Options

@@ -228,8 +228,10 @@ const navLinks = getNavLinks(Astro.url.pathname)
         align-items: center;
         justify-content: center;
         background: rgb(0 0 0 / var(--dim));
-        backdrop-filter: blur(22px) saturate(1.15);
+        /* Prefixed first: the minifier keeps only the last of the pair, and
+           Chrome ignores the prefixed one */
         -webkit-backdrop-filter: blur(22px) saturate(1.15);
+        backdrop-filter: blur(22px) saturate(1.15);
         touch-action: none;
         -webkit-user-select: none;
         user-select: none;
@@ -299,8 +301,8 @@ const navLinks = getNavLinks(Astro.url.pathname)
        bottom. */
     :global(.power-sheet[data-os="ios"]) {
         --dim: 0.65;
-        backdrop-filter: blur(38px) saturate(1.4);
         -webkit-backdrop-filter: blur(38px) saturate(1.4);
+        backdrop-filter: blur(38px) saturate(1.4);
         flex-direction: column;
         justify-content: space-between;
         padding: calc(
@@ -708,11 +710,13 @@ const navLinks = getNavLinks(Astro.url.pathname)
         let vy = DRIFT * 0.7 * (Math.random() < 0.5 ? -1 : 1)
         let last = 0
         let frame = 0
+        // Measured once when it shows: the box never changes size, and
+        // reading it each frame forced a layout after every countdown tick
+        let maxX = 0
+        let maxY = 0
         const drift = (now: number) => {
             const dt = last ? (now - last) / 1000 : 0
             last = now
-            const maxX = innerWidth - osd.offsetWidth
-            const maxY = innerHeight - osd.offsetHeight
             x += vx * dt
             y += vy * dt
             if (x < 0 || x > maxX) vx = -vx
@@ -724,8 +728,10 @@ const navLinks = getNavLinks(Astro.url.pathname)
         }
 
         setTimeout(() => {
-            x = (innerWidth - osd.offsetWidth) / 2
-            y = (innerHeight - osd.offsetHeight) * 0.45
+            maxX = innerWidth - osd.offsetWidth
+            maxY = innerHeight - osd.offsetHeight
+            x = maxX / 2
+            y = maxY * 0.45
             osd.style.visibility = "visible"
             frame = requestAnimationFrame(drift)
             let left = COUNTDOWN
