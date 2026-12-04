@@ -8,20 +8,62 @@ import { BLUE, SKY, clamp, readMatrixGrid } from "./dotGrid"
 // Resting dot opacity, even across the whole frost.
 const BASE_ALPHA = 0.12
 
-// Opening: one smooth quadratic ease-out, so it doesn't race away from the
-// pill. The menu's text rises in as the ring reaches it (see arrival()),
-// a beat after the front has passed.
+// A CSS-style cubic-bezier: `at` maps time (0..1) to progress, `inverse`
+// maps progress back to time. Both solve by bisection; the curves below
+// are monotonic in x and y.
+const bezier = (x1: number, y1: number, x2: number, y2: number) => {
+    const axis = (a: number, b: number) => (s: number) =>
+        3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3
+    const x = axis(x1, x2)
+    const y = axis(y1, y2)
+    const solve = (fn: (s: number) => number, target: number) => {
+        let lo = 0
+        let hi = 1
+        for (let i = 0; i < 24; i++) {
+            const mid = (lo + hi) / 2
+            if (fn(mid) < target) lo = mid
+            else hi = mid
+        }
+        return (lo + hi) / 2
+    }
+    return {
+        at: (t: number) => y(solve(x, clamp(t))),
+        inverse: (f: number) => x(solve(y, clamp(f))),
+    }
+}
+
+type Points = readonly [number, number, number, number]
+
+// A curve from global.css's easing tokens, so the canvas moves on the same
+// curves as the CSS. Falls back to the token's value if it can't be read.
+const tokenCurve = (name: string, fallback: Points): Points => {
+    const value = getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .match(/cubic-bezier\(([^)]+)\)/)?.[1]
+        .split(",")
+        .map(Number)
+    return value?.length === 4 && value.every(Number.isFinite)
+        ? (value as unknown as Points)
+        : fallback
+}
+
+// Opening (--ease-drawer): leaves the pill fast and spends the rest
+// settling. The menu's text is in within ~200ms (see arrival(), a beat
+// after the front passes); the long tail is only the far corner filling
+// in, so the open feels quick while the grid lands softly.
 const OPEN_MS = 850
-const easeOut = (t: number) => 1 - (1 - t) ** 2
-const easeOutInverse = (f: number) => 1 - Math.sqrt(1 - f)
 const TEXT_LAG_MS = 70
-// Closing: quick and snappy. A cubic ease-out, so the ring moves the moment
-// you tap and settles as it lands in the pill. Text fades a beat before the
-// ring reaches it.
+// Closing (--ease-out-cubic): an exit, so it moves the moment you tap and
+// settles as it lands in the pill. Half the open: exits get out of the
+// way. Text fades a beat before the ring reaches it.
 const CLOSE_MS = 420
-const snap = (t: number) => 1 - (1 - t) ** 3
-const snapInverse = (f: number) => 1 - Math.cbrt(1 - f)
 const TEXT_LEAD_MS = 30
+
+// Overrides for one close, for prototyping: duration and bezier points.
+export type CloseStyle = {
+    ms?: number
+    ease?: Points
+}
 
 // Ring shape, in rows: a short fade-in ahead of the front, a longer tail
 // behind it. Brightness and size are continuous, so dots glide between
@@ -55,6 +97,11 @@ export const mountDrawerMatrix = (
 ) => {
     const ctx = canvas.getContext("2d")
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+    // Read when played, so they follow the tokens.
+    const openEase = () =>
+        bezier(...tokenCurve("--ease-drawer", [0.32, 0.72, 0, 1]))
+    const closeCurve = () =>
+        tokenCurve("--ease-out-cubic", [0.33, 1, 0.68, 1])
 
     let grid = readMatrixGrid()
     let width = 0
@@ -69,13 +116,15 @@ export const mountDrawerMatrix = (
 
     let frame = 0
     // The running ring: its centre (the pill), how far it travels, which
-    // way, and when it started.
+    // way, when it started, and how long it runs on which curve.
     let ring: {
         x: number
         y: number
         reach: number
         closing: boolean
         start: number
+        ms: number
+        ease: ReturnType<typeof bezier>
     } | null = null
 
     const stop = () => {
@@ -137,9 +186,9 @@ export const mountDrawerMatrix = (
     const radiusAt = (now: number) => {
         if (!ring) return 0
         if (ring.closing) {
-            return ring.reach * (1 - snap(clamp((now - ring.start) / CLOSE_MS)))
+            return ring.reach * (1 - ring.ease.at((now - ring.start) / ring.ms))
         }
-        return ring.reach * easeOut(clamp((now - ring.start) / OPEN_MS))
+        return ring.reach * ring.ease.at((now - ring.start) / ring.ms)
     }
 
     const draw = (now: number) => {
@@ -147,8 +196,7 @@ export const mountDrawerMatrix = (
         if (!ctx || !ring) return
         const { pitch, offset, dotRadius } = grid
         const { x: cx, y: cy, reach, closing } = ring
-        const done =
-            now - ring.start >= (closing ? CLOSE_MS : OPEN_MS)
+        const done = now - ring.start >= ring.ms
         if (done) {
             stop()
             if (closing) ctx.clearRect(0, 0, width, height)
@@ -222,13 +270,45 @@ export const mountDrawerMatrix = (
     }
 
     // Start a ring at (x, y), the pill's centre in frost coordinates.
-    const play = (x: number, y: number, closing: boolean) => {
-        ring = { x, y, reach: reachFrom(x, y), closing, start: performance.now() }
+    // Start a ring at (x, y), the pill's centre. `from` is the radius it
+    // starts at: when one direction interrupts the other, the new ring picks
+    // up where the old one was instead of jumping back to its start.
+    const play = (
+        x: number,
+        y: number,
+        closing: boolean,
+        ms: number,
+        ease: ReturnType<typeof bezier>,
+        from: number | null,
+    ) => {
+        const reach = reachFrom(x, y)
+        const at =
+            from === null
+                ? 0
+                : ease.inverse(closing ? 1 - from / reach : from / reach)
+        ring = {
+            x,
+            y,
+            reach,
+            closing,
+            start: performance.now() - at * ms,
+            ms,
+            ease,
+        }
         frame = requestAnimationFrame(draw)
     }
 
+    // The running ring's radius, or null with none.
+    const current = () => (ring ? radiusAt(performance.now()) : null)
+    // ms from now until the ring's progress reaches `f`.
+    const until = (f: number) =>
+        ring
+            ? ring.ms * ring.ease.inverse(f) - (performance.now() - ring.start)
+            : 0
+
     return {
         open(x: number, y: number) {
+            const from = current()
             stop()
             if (!layout()) return
             if (reduced.matches) {
@@ -237,28 +317,37 @@ export const mountDrawerMatrix = (
             }
             // Blank until the first frame, so the grid never flashes in whole.
             ctx?.clearRect(0, 0, width, height)
-            play(x, y, false)
+            play(x, y, false, OPEN_MS, openEase(), from)
         },
-        close(x: number, y: number) {
+        close(x: number, y: number, style: CloseStyle = {}) {
+            const from = current()
             stop()
             if (!ctx || !laidOut || reduced.matches) return
-            play(x, y, true)
+            play(
+                x,
+                y,
+                true,
+                style.ms ?? CLOSE_MS,
+                bezier(...(style.ease ?? closeCurve())),
+                from,
+            )
         },
-        // When the opening ring reaches (x, y), in ms after open(), plus a
-        // beat so text rises out of its tail. 0 with no ring.
+        // ms from now until the opening ring reaches (x, y), plus a beat so
+        // text rises out of its tail. 0 with no ring.
         arrival(x: number, y: number) {
             if (!ring || ring.closing) return 0
             const f = clamp(Math.hypot(x - ring.x, y - ring.y) / ring.reach)
-            return OPEN_MS * easeOutInverse(f) + TEXT_LAG_MS
+            return Math.max(0, until(f) + TEXT_LAG_MS)
         },
-        // When the closing ring reaches (x, y), in ms after close(), less a
-        // beat so text is gone just before it. 0 with no ring.
+        // ms from now until the closing ring reaches (x, y), less a beat so
+        // text is gone just before it. 0 with no ring.
         departure(x: number, y: number) {
             if (!ring || !ring.closing) return 0
             const f = clamp(1 - Math.hypot(x - ring.x, y - ring.y) / ring.reach)
-            return Math.max(0, CLOSE_MS * snapInverse(f) - TEXT_LEAD_MS)
+            return Math.max(0, until(f) - TEXT_LEAD_MS)
         },
-        closeMs: () => (ring?.closing ? CLOSE_MS : 0),
+        // ms from now until the closing ring lands. 0 with none.
+        closeMs: () => (ring?.closing ? Math.max(0, until(1)) : 0),
         resize(isOpen: boolean) {
             if (!isOpen) {
                 laidOut = false

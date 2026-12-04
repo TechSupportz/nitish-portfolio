@@ -19,6 +19,10 @@
     --text-shadow-xl: 0 0 50px black;
 
     --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    /* easeOutCubic: moves the moment it starts, then settles. */
+    --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+    /* iOS-like drawer curve (Ionic). */
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
     --progressive-blur-to-t: to top;
     --progressive-blur-to-b: to bottom;
