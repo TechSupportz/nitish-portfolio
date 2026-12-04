@@ -1,6 +1,13 @@
 import { $activeRole, $homeBootStart, HOME_BOOT_WAVE_MS } from "@store/uiStore"
+import {
+    BLUE,
+    SKY,
+    TAP_LEVELS,
+    clamp,
+    readMatrixGrid,
+    tapTail,
+} from "./dotGrid"
 
-type TRgb = [number, number, number]
 type TRect = { x0: number; y0: number; x1: number; y1: number }
 
 // The grid's size lives in global.css (--matrix-*), shared with the .dot-grid
@@ -12,20 +19,13 @@ let DOT_RADIUS_MOBILE = 2.7
 let BASE_ALPHA = 0.3
 let ICON_RADIUS = 4.45
 const readGrid = () => {
-    const css = getComputedStyle(document.documentElement)
-    const read = (name: string, fallback: number) => {
-        const value = parseFloat(css.getPropertyValue(name))
-        return Number.isFinite(value) && value > 0 ? value : fallback
-    }
-    // Same ratios as global.css: dot:gap 3:4, lit dots at 2/3 of the pitch
-    const dot = read("--matrix-dot", 5)
-    PITCH = (dot * 7) / 3
-    OFFSET = PITCH / 2
-    DOT_RADIUS = dot / 2
-    // Phone pixels are physically smaller, so dots get a touch bigger to read as bright
-    DOT_RADIUS_MOBILE = DOT_RADIUS * 1.08
-    BASE_ALPHA = read("--matrix-alpha", 0.3)
-    ICON_RADIUS = PITCH / 3
+    const grid = readMatrixGrid()
+    PITCH = grid.pitch
+    OFFSET = grid.offset
+    DOT_RADIUS = grid.dotRadius
+    DOT_RADIUS_MOBILE = grid.dotRadiusMobile
+    BASE_ALPHA = grid.baseAlpha
+    ICON_RADIUS = grid.iconRadius
 }
 
 const ICON_ALPHA = 0.9
@@ -86,13 +86,6 @@ const RIPPLE_WIDTH = 22
 // dot is a surge instead: a faster, brighter ring in the icon's own
 // colours at full strength, and icon dots that swell and go full brightness
 const RIPPLE_LIFE_MS = 1500
-// Over the last part of its life the ring also fades smoothly, on top of
-// its stepped levels, so it melts away instead of blinking out
-const TAP_TAIL_FROM = 0.55
-const tapTail = (age: number, life: number) => {
-    const t = clamp((age / life - TAP_TAIL_FROM) / (1 - TAP_TAIL_FROM))
-    return 1 - t * t * (3 - 2 * t)
-}
 // `trail`: how quickly the wake behind the front falls off, in dots
 const TAP_SOFT = {
     speed: 0.38,
@@ -114,9 +107,6 @@ const TAP_HARD = {
     hdr: 0.85,
     swell: 0.7,
 }
-// Brightness levels the ring is drawn in, so it reads as pixels switching
-// on the panel rather than a smooth glow
-const TAP_LEVELS = 4
 const TAP_POP_FROM_CELLS = 2.5
 const TAP_POP_SPAN_CELLS = 4
 
@@ -146,10 +136,6 @@ const revealArrival = (distance: number, reach: number) =>
     REVEAL_RING_MS *
     (1 - Math.pow(1 - Math.min(1, distance / reach), 1 / REVEAL_EASE))
 
-// The brand gradient, sky-100 to blue-500 (--color-grad-from / --color-grad-to)
-const SKY: TRgb = [224, 242, 254]
-const BLUE: TRgb = [59, 130, 246]
-
 // Batched dot colours: RGB to 6 bits a channel, alpha to 1/ALPHA_STEPS
 const COLOR_SHIFT = 2
 const ALPHA_STEPS = 128
@@ -166,7 +152,6 @@ const batchColor = (key: number) => {
     return color
 }
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
 // Same falloff as the old CSS mask:

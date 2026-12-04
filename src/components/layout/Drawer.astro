@@ -1,95 +1,425 @@
 ---
-import githubIcon from "@assets/github.svg"
-import linkedInIcon from "@assets/linkedIn.svg"
-import X from "@lucide/astro/icons/x"
-import { getNavLinks } from "@utils/navLinks"
+// Phone nav: a "menu" pill centred at the bottom, within either thumb's
+// reach, opens a full-screen frost. Opening sweeps a curved band of lit
+// dots up the grid, and each line of the menu rises in as the band reaches
+// it. Desktop has the inline links in Navbar instead.
 import Highlight from "@components/Highlight.astro"
+import Logo from "@components/Logo.astro"
+import { getNavLinks } from "@utils/navLinks"
 
 const navLinks = getNavLinks(Astro.url.pathname)
+const elsewhere = [
+    ["GitHub", "https://github.tnitish.com/"],
+    ["LinkedIn", "https://linkedin.tnitish.com/"],
+]
+// 3 x 3 LED glyph: all lit when closed, only the X lit when open.
+const X_DOTS = [0, 2, 4, 6, 8]
 ---
 
-<div
-    id="drawer-backdrop"
-    transition:persist="drawer-backdrop"
-    class="pointer-events-none fixed inset-0 z-40 h-screen w-full bg-black/45 opacity-0 backdrop-blur-md transition-all duration-500 ease-in-out data-open:pointer-events-auto data-open:opacity-100"
-></div>
-<div
-    id="drawer"
-    transition:persist="nav-drawer"
-    class="fixed top-0 right-0 z-50 h-dvh w-3/4 translate-x-full transform-gpu rounded-l-4xl bg-charcoal shadow-lg transition-all duration-500 ease-in-out data-open:translate-x-0"
->
-    <div class="flex size-full flex-col px-4 py-6">
-        <div
-            class="pointer-events-none absolute inset-y-0 -right-1 h-[90%] w-3/5 dot-grid"
-            style="mask-image: linear-gradient(to bottom,transparent,15%,white,80%,transparent)"
-        ></div>
-        <header class="flex justify-end">
-            <button
-                id="drawer-close"
-                class="cursor-pointer"
-                aria-label="Close menu"
-            >
-                <X size="2rem" />
-            </button>
-        </header>
-        <div class="flex-1">
-            <div class="flex h-full flex-col items-center justify-center gap-10 font-display text-5xl font-extrabold text-white">
-                {navLinks.map(({ href, label, isActive }) => (
-                    <a href={href} class="group transition duration-300">
-                        <Highlight>{label}</Highlight>
-                        <span
-                            data-nav-dot
-                            class:list={[
-                                "text-blue-400",
-                                { "opacity-0": !isActive },
-                            ]}
-                        >
-                            {"."}
-                        </span>
-                    </a>
-                ))}
+<div id="drawer" class="lg:hidden" transition:persist="nav-drawer">
+    <div id="drawer-frost" class="drawer-frost">
+        <canvas
+            id="drawer-matrix"
+            class="drawer-matrix"
+            aria-hidden="true"
+        ></canvas>
+        <!-- The corner logo stays put: a copy laid exactly over Navbar's,
+             matching its box, so the frost fades in around it. -->
+        <div class="absolute inset-x-0 top-0">
+            <div class="m-auto flex max-w-[1600px] px-4 py-3 md:px-8">
+                <a
+                    href="/"
+                    class="flex size-12 items-center md:size-14"
+                    aria-label="nitish, home"
+                >
+                    <Logo class="w-9 md:w-11" />
+                </a>
             </div>
         </div>
-        <footer class="flex h-fit items-center justify-center gap-8 opacity-50">
-            <a href="https://github.tnitish.com/">
-                <img src={githubIcon.src} alt="GitHub" class="size-10" />
-            </a>
-            <a href="https://linkedin.tnitish.com/">
-                <img src={linkedInIcon.src} alt="LinkedIn" class="size-10" />
-            </a>
-        </footer>
+        <nav class="relative" aria-label="Main">
+            <ul class="flex flex-col gap-3">
+                {navLinks.map(({ href, label, isActive }, i) => (
+                    <li class="drawer-stagger">
+                        <a
+                            href={href}
+                            class="group font-display text-5xl font-extrabold text-white"
+                        >
+                            <Highlight>{label}</Highlight>
+                            <span
+                                data-nav-dot
+                                class:list={[
+                                    "text-blue-400",
+                                    { "opacity-0": !isActive },
+                                ]}
+                            >
+                                {"."}
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            <div
+                id="drawer-rule"
+                class="drawer-rule dot-grid drawer-stagger my-8"
+                aria-hidden="true"
+            >
+            </div>
+            <p
+                class="drawer-eyebrow drawer-stagger mb-3 text-sm text-white/65"
+            >
+                elsewhere
+            </p>
+            <ul
+                class="drawer-stagger flex gap-6 font-display text-lg font-semibold text-white/90"
+            >
+                {elsewhere.map(([label, href]) => (
+                    <li>
+                        <a href={href} class="group">
+                            <Highlight>{label}</Highlight>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     </div>
+    <button
+        id="drawer-toggle"
+        type="button"
+        class="drawer-pill"
+        aria-expanded="false"
+        aria-controls="drawer-frost"
+        aria-label="Menu"
+    >
+        <span class="drawer-glyph" aria-hidden="true">
+            {Array.from({ length: 9 }, (_, i) => (
+                <i data-x={X_DOTS.includes(i) ? "" : undefined}></i>
+            ))}
+        </span>
+        <span class="drawer-swap" aria-hidden="true">
+            <span>menu</span>
+            <span>close</span>
+        </span>
+    </button>
 </div>
 
+<style>
+    .drawer-frost {
+        position: fixed;
+        z-index: 40;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 0 1.5rem calc(7rem + env(safe-area-inset-bottom));
+        /* One even tint, dark enough that bright page content underneath
+           never washes out the links or the blue full stop. */
+        background: rgb(18 18 18 / 0.86);
+        -webkit-backdrop-filter: blur(32px) saturate(1.2);
+        backdrop-filter: blur(32px) saturate(1.2);
+        overscroll-behavior: contain;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        /* Closing: holds while the ring contracts into the pill, then
+           fades. --frost-out is set from the ring's timing. */
+        transition:
+            opacity 150ms ease-out var(--frost-out, 0ms),
+            visibility 0s calc(var(--frost-out, 0ms) + 150ms);
+    }
+
+    #drawer[data-open] .drawer-frost {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 300ms var(--ease-out-strong);
+    }
+
+    .drawer-frost a {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+    }
+
+    /* Override global unlayered `p { font-weight: light }` so the small
+       eyebrow holds cleanly over the frost. */
+    .drawer-frost .drawer-eyebrow {
+        font-weight: 400;
+    }
+
+    /* The frost's dot grid; drawerMatrix.ts plays the wave on it. */
+    .drawer-matrix {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    .drawer-stagger {
+        opacity: 0;
+        translate: 0 1rem;
+        filter: blur(6px);
+        transition:
+            opacity 150ms ease-out,
+            translate 150ms ease-out,
+            filter 150ms ease-out;
+        /* Set per element to when the closing ring reaches it. */
+        transition-delay: var(--wave-out, 0ms);
+    }
+
+    #drawer[data-open] .drawer-stagger {
+        opacity: 1;
+        translate: 0 0;
+        filter: blur(0);
+        transition:
+            opacity 400ms var(--ease-out-strong),
+            translate 500ms var(--ease-out-strong),
+            filter 400ms var(--ease-out-strong);
+        /* Set per element to when the opening wave reaches it. */
+        transition-delay: var(--wave-delay, 0ms);
+    }
+
+    /* The divider is a row of the grid, lit: one pitch tall, bled to the
+       frost's edges so its dots share the grid's columns. The script nudges
+       it onto the nearest row. It lights in place rather than sliding. */
+    .drawer-rule {
+        --matrix-alpha: 0.48;
+        position: relative;
+        top: var(--snap, 0px);
+        height: var(--matrix-pitch);
+        margin-inline: -1.5rem;
+    }
+
+    #drawer .drawer-rule {
+        translate: none;
+        filter: none;
+    }
+
+    .drawer-pill {
+        position: fixed;
+        z-index: 50;
+        inset-inline: 0;
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+        width: fit-content;
+        height: 3.25rem;
+        margin-inline: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0 1.375rem 0 1.25rem;
+        border-radius: 999px;
+        background: rgb(18 18 18 / 0.86);
+        -webkit-backdrop-filter: blur(20px) saturate(1.3);
+        backdrop-filter: blur(20px) saturate(1.3);
+        box-shadow:
+            inset 0 0 0 1px rgb(255 255 255 / 0.14),
+            0 0 0 1px rgb(0 0 0 / 0.45),
+            0 10px 28px rgb(0 0 0 / 0.55);
+        font-family: var(--font-display);
+        font-weight: 700;
+        color: #fff;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        transition: scale 150ms ease-out;
+    }
+
+    .drawer-pill:active {
+        scale: 0.96;
+    }
+
+    .drawer-pill:focus-visible {
+        outline: 2px solid var(--color-blue-400);
+        outline-offset: 3px;
+    }
+
+    .drawer-glyph {
+        display: grid;
+        grid-template-columns: repeat(3, 4px);
+        gap: 3px;
+    }
+
+    .drawer-glyph i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        transition: opacity 200ms ease-out;
+    }
+
+    /* Open: the X stays lit, the rest drop to the 35% dim level. */
+    #drawer[data-open] .drawer-glyph i:not([data-x]) {
+        opacity: 0.35;
+    }
+
+    /* Both labels share one cell, so the swap never resizes the pill. */
+    .drawer-swap {
+        display: grid;
+        justify-items: start;
+    }
+
+    .drawer-swap > span {
+        grid-area: 1 / 1;
+        transition: opacity 150ms ease-out;
+    }
+
+    .drawer-swap > span:last-child,
+    #drawer[data-open] .drawer-swap > span:first-child {
+        opacity: 0;
+    }
+
+    #drawer[data-open] .drawer-swap > span:last-child {
+        opacity: 1;
+    }
+
+    /* On the first home visit the pill rises in with the nav, after the
+       logo boot. */
+    :global(html[data-home-boot="true"]) .drawer-pill {
+        animation: drawer-pill-enter 500ms var(--ease-out-strong)
+            var(--home-boot, 0ms) both;
+    }
+
+    @keyframes drawer-pill-enter {
+        from {
+            opacity: 0;
+            translate: 0 8px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .drawer-frost,
+        .drawer-stagger {
+            transition-duration: 0s !important;
+            transition-delay: 0s !important;
+        }
+
+        :global(html[data-home-boot="true"]) .drawer-pill {
+            animation: none;
+        }
+    }
+</style>
+
 <script>
+    import { mountDrawerMatrix } from "@components/drawerMatrix"
     import { isDrawerOpen } from "@store/uiStore"
     import { getNavLinks } from "@utils/navLinks"
 
-    // These nodes persist across every route, so bind their listeners once.
+    // The drawer persists across every route, so bind its listeners once.
     const drawer = document.getElementById("drawer")
-    const backdrop = document.getElementById("drawer-backdrop")
+    const frost = document.getElementById("drawer-frost")
+    const canvas = document.getElementById(
+        "drawer-matrix",
+    ) as HTMLCanvasElement | null
+    const toggle = document.getElementById("drawer-toggle")
+    const rule = document.getElementById("drawer-rule")
 
-    isDrawerOpen.subscribe(isOpen => {
-        drawer?.toggleAttribute("data-open", isOpen)
-        backdrop?.toggleAttribute("data-open", isOpen)
+    const matrix =
+        frost && canvas ? mountDrawerMatrix(frost, canvas) : null
+
+    // Snap the divider onto a grid row using the exact fractional pitch from
+    // --matrix-dot (offsetHeight rounds to an integer, drifting rows apart).
+    const snapRule = () => {
+        const host = rule?.offsetParent as HTMLElement | null
+        if (!rule || !host || !matrix) return
+        const pitch = matrix.pitch()
+        const y = host.offsetTop + rule.offsetTop
+        rule.style.setProperty(
+            "--snap",
+            `${Math.round(y / pitch) * pitch - y}px`,
+        )
+    }
+
+    window.addEventListener("resize", () => {
+        const open = isDrawerOpen.get()
+        matrix?.resize(open)
+        if (open) snapRule()
     })
 
-    const closeDrawer = () => isDrawerOpen.set(false)
-    backdrop?.addEventListener("click", closeDrawer)
-    document
-        .getElementById("drawer-close")
-        ?.addEventListener("click", closeDrawer)
+    document.fonts?.ready.then(() => {
+        matrix?.resize(isDrawerOpen.get())
+    })
+
+    // Position of `el` inside `frost`, ignoring the entrance translate.
+    const offsetIn = (el: HTMLElement, frost: HTMLElement) => {
+        let x = 0
+        let y = 0
+        for (
+            let node: HTMLElement | null = el;
+            node && node !== frost;
+            node = node.offsetParent as HTMLElement | null
+        ) {
+            x += node.offsetLeft
+            y += node.offsetTop
+        }
+        return { x, y }
+    }
+
+    // Time each line of the menu to the wave: it rises in as the band
+    // passes it on the way up, and fades as the ring passes on the way out.
+    const timeLines = (name: string, at: (x: number, y: number) => number) =>
+        frost?.querySelectorAll<HTMLElement>(".drawer-stagger").forEach(el => {
+            const { x, y } = offsetIn(el, frost)
+            const ms = at(
+                x + Math.min(el.offsetWidth / 2, 80),
+                y + el.offsetHeight / 2,
+            )
+            el.style.setProperty(name, `${Math.round(ms)}ms`)
+        })
+
+    isDrawerOpen.subscribe(isOpen => {
+        if (matrix) {
+            // The ring grows out of the pill and lands back in it.
+            const pill = toggle?.getBoundingClientRect()
+            const box = frost?.getBoundingClientRect()
+            const x = pill && box ? pill.left + pill.width / 2 - box.left : 0
+            const y = pill && box ? pill.top + pill.height / 2 - box.top : 0
+            if (isOpen) {
+                snapRule()
+                matrix.open(x, y)
+                timeLines("--wave-delay", matrix.arrival)
+            } else {
+                matrix.close(x, y)
+                timeLines("--wave-out", matrix.departure)
+                drawer?.style.setProperty(
+                    "--frost-out",
+                    `${Math.max(0, matrix.closeMs() - 120)}ms`,
+                )
+            }
+        }
+        // Timings first, then the state flip, so the transitions use them.
+        drawer?.toggleAttribute("data-open", isOpen)
+        toggle?.setAttribute("aria-expanded", String(isOpen))
+    })
+
+    toggle?.addEventListener("click", () =>
+        isDrawerOpen.set(!isDrawerOpen.get()),
+    )
+
+    // Tapping empty frost closes; taps on the menu itself don't.
+    frost?.addEventListener("click", event => {
+        if (!(event.target as Element).closest("nav")) isDrawerOpen.set(false)
+    })
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") isDrawerOpen.set(false)
+    })
 
     document.addEventListener("astro:after-swap", () => {
         // Persisting the drawer also preserves its markup; refresh its dot.
         for (const { href, isActive } of getNavLinks(location.pathname)) {
             drawer
-                ?.querySelector(`a[href="${href}"] > [data-nav-dot]`)
+                ?.querySelector(`a[href="${href}"] [data-nav-dot]`)
                 ?.classList.toggle("opacity-0", !isActive)
         }
-        // Flush the persisted drawer's open position after reparenting it.
+        // Flush the persisted drawer's open state after reparenting it.
         // Closing now lets its live CSS transition cover the incoming page.
         drawer?.getBoundingClientRect()
-        closeDrawer()
+        isDrawerOpen.set(false)
     })
 </script>

@@ -1,6 +1,5 @@
 ---
 import Logo from "@components/Logo.astro"
-import Menu from "@lucide/astro/icons/menu"
 import { getNavLinks } from "@utils/navLinks"
 import Highlight from "@components/Highlight.astro"
 
@@ -32,13 +31,6 @@ const navLinks = getNavLinks(Astro.url.pathname)
         >
             <Logo class="w-9 md:w-11" />
         </a>
-        <div
-            id="menu-button"
-            data-nav-enter
-            class="block cursor-pointer text-zinc-200 lg:hidden"
-        >
-            <Menu size="1.75rem" />
-        </div>
         <div class="hidden flex-row items-center gap-6 text-xl text-white lg:flex">
             {navLinks.map(({ href, label, isActive }, index) => (
                 <a
@@ -510,7 +502,6 @@ const navLinks = getNavLinks(Astro.url.pathname)
     import {
         $homeBootStart,
         HOME_BOOT_OFFSET_MS,
-        isDrawerOpen,
     } from "@store/uiStore"
     import { onPageLoad } from "@utils/pageLifecycle"
 
@@ -609,14 +600,6 @@ const navLinks = getNavLinks(Astro.url.pathname)
     let mark: ReturnType<typeof makeMark> | null = null
 
     onPageLoad(signal => {
-        document.getElementById("menu-button")?.addEventListener(
-            "click",
-            () => {
-                isDrawerOpen.set(true)
-            },
-            { signal },
-        )
-
         const root = document.documentElement
         const logo = document.querySelector<HTMLElement>(".logo")
         if (!logo || reduced.matches) {
