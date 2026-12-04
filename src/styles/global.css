@@ -56,15 +56,27 @@
 :root {
     --matrix-dot: 4px;
     --matrix-alpha: 0.2;
+    /* Subpage .dot-grid banners sit behind headings and readouts, so keep them
+       a touch quieter than Home's full-bleed canvas while sharing the same grid. */
+    --banner-alpha: 0.13;
     --matrix-pitch: calc(var(--matrix-dot) * 7 / 3);
+    --matrix-radius: calc(var(--matrix-dot) / 2);
+}
+
+/* Match dotMatrix.ts's 1.08x mobile dot boost so banners match Home's dot size
+   on small screens without altering --matrix-pitch. */
+@media (width < 64rem) {
+    :root {
+        --matrix-radius: calc(var(--matrix-dot) / 2 * 1.08);
+    }
 }
 
 .dot-grid {
     background-image: radial-gradient(
         circle,
-        rgb(255 255 255 / var(--matrix-alpha))
-            calc(var(--matrix-dot) / 2 - 0.5px),
-        transparent calc(var(--matrix-dot) / 2 + 0.5px)
+        rgb(255 255 255 / var(--banner-alpha))
+            calc(var(--matrix-radius) - 0.5px),
+        transparent calc(var(--matrix-radius) + 0.5px)
     );
     background-size: var(--matrix-pitch) var(--matrix-pitch);
 }

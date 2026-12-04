@@ -1,193 +1,511 @@
 ---
+import { soFar, type TSoFarIcon } from "@content/soFar"
 import Layout from "@layouts/Layout.astro"
-import { soFar } from "@content/soFar"
+import {
+    Blocks,
+    Briefcase,
+    GraduationCap,
+    Shield,
+    UserRoundPlus,
+} from "@lucide/astro"
 
 // Entries plus the "Born" ending, which has no dates of its own.
-const entries = soFar.map(entry => ({
-    ...entry,
-    year: 2021 + Math.floor((entry.start + 3) / 12),
-    meta: `${entry.kind} · ${entry.dates}${entry.expected ? " · expected" : ""}`,
-    branch: entry.kind === "work",
-}))
+const monthToYear = (m: number) => 2021 + Math.floor((m + 3) / 12)
+const entries = soFar.map(entry => {
+    const yearFrom = entry.years
+        ? entry.years[0]
+        : monthToYear(entry.end ?? entry.start ?? 0)
+    const yearTo = entry.years
+        ? entry.years[1]
+        : monthToYear(entry.start ?? 0)
+    return {
+        ...entry,
+        yearFrom,
+        yearTo,
+        clampToNow: !entry.years && entry.end !== undefined,
+        meta: `${entry.kind} · ${entry.dates}`,
+        branch: entry.kind === "work",
+    }
+})
+
+// Carry the true timeline item index into each bar so undated entries anywhere
+// in soFar never shift strip ownership.
 const bars = JSON.stringify(
-    soFar.map(({ kind, start, end }) => ({ kind, start, end })),
+    soFar
+        .map((e, index) => ({
+            index,
+            kind: e.kind,
+            start: e.start,
+            end: e.end,
+        }))
+        .filter(
+            (e): e is typeof e & { start: number; end: number } =>
+                e.start !== undefined && e.end !== undefined,
+        ),
 )
+
+const ICONS: Record<TSoFarIcon, typeof GraduationCap> = {
+    study: GraduationCap,
+    work: Briefcase,
+    ns: Shield,
+    av: Blocks,
+}
+
+// 12 discrete LED dots forming the active node's perimeter ring, coloured
+// along the brand diagonal gradient (sky-100 bottom-left -> blue-500 top-right)
+// and staggered from 12 o'clock downward as if fed by the rail above.
+const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t)
+const RING_DOTS = Array.from({ length: 12 }, (_, i) => {
+    const angle = (i / 12) * Math.PI * 2 - Math.PI / 2
+    const cx = 18 + Math.cos(angle) * 15.5
+    const cy = 18 + Math.sin(angle) * 15.5
+    const t = (Math.cos(angle) - Math.sin(angle) + 2) / 4
+    const fill = `rgb(${mix(224, 59, t)} ${mix(242, 130, t)} ${mix(254, 246, t)})`
+    const stepFromTop = Math.min(i, 12 - i)
+    return {
+        cx: cx.toFixed(2),
+        cy: cy.toFixed(2),
+        fill,
+        delay: `${stepFromTop * 22}ms`,
+    }
+})
+// Sample points at a fixed 7-unit pitch along a quadratic curve (plus an
+// optional vertical tail) so branch curves light up dot-by-dot like the rails.
+const sampleCurve = (
+    p0: [number, number],
+    p1: [number, number],
+    p2: [number, number],
+    tailY?: number,
+) => {
+    const pts: [number, number][] = []
+    const steps = 400
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps
+        const u = 1 - t
+        pts.push([
+            u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+            u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1],
+        ])
+    }
+    if (tailY !== undefined) pts.push([p2[0], tailY])
+    const dots = [{ cx: pts[0][0].toFixed(2), cy: pts[0][1].toFixed(2) }]
+    let acc = 0
+    let next = 7
+    for (let i = 1; i < pts.length; i++) {
+        const dx = pts[i][0] - pts[i - 1][0]
+        const dy = pts[i][1] - pts[i - 1][1]
+        const seg = Math.hypot(dx, dy)
+        while (acc + seg >= next) {
+            const f = (next - acc) / seg
+            dots.push({
+                cx: (pts[i - 1][0] + dx * f).toFixed(2),
+                cy: (pts[i - 1][1] + dy * f).toFixed(2),
+            })
+            next += 7
+        }
+        acc += seg
+    }
+    return dots
+}
+const CURVE_OUT_DOTS = sampleCurve([6, 3], [32, 12], [32, 36], 44)
+const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
 ---
 
 <Layout title="so far." headerTitle="so far.">
     <div
         data-sofar
         data-bars={bars}
-        class="px-4 xs:px-6 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-14 md:px-8 lg:px-12 lg:pt-12 xl:px-16"
+        class="px-4 xs:px-6 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-14 md:px-8 md:pt-10 lg:px-12 lg:pt-12 xl:px-16"
     >
+        <!-- Mobile (< 768px): extend the header's dot matrix seamlessly down
+             behind the LED year readout, snapped 1:1 onto the same grid. -->
+        <div class="sf-mobile-bg md:hidden" aria-hidden="true"></div>
+        <div class="sf-mobile-dots md:hidden" aria-hidden="true"></div>
         <!-- The readout: the year of the entry you're on, its dates, and on
              desktop a strip of the same LEDs showing every entry by quarter. -->
         <div
-            class="sf-band sticky z-10 motion-preset-blur-right-md self-start pb-5 motion-duration-1000 md:pb-0"
+            class="sf-band sf-enter self-start md:sticky md:z-10"
             aria-hidden="true"
         >
             <svg
                 data-sf-year
-                class="sf-led w-36 md:w-full md:max-w-64"
+                class="sf-led sf-year md:w-full md:max-w-64"
                 viewBox="0 0 230 70"
             ></svg>
-            <p data-sf-label class="mt-3 font-code text-sm text-white/60"></p>
+            <p
+                data-sf-label
+                class="mt-3 hidden font-code text-sm text-white/60 md:block"
+            ></p>
             <svg
                 data-sf-strip
                 class="sf-led sf-strip mt-6 hidden w-full max-w-64 overflow-visible md:block"
                 viewBox="0 0 230 38"
             ></svg>
         </div>
-        <ol class="relative motion-preset-focus pb-[45vh] pl-16 motion-delay-75 motion-duration-1000 md:pt-2">
+        <div class="sf-enter relative">
             <div
-                class="sf-rail absolute top-2 bottom-[45vh] left-3"
+                data-sf-main-rail
+                class="sf-rail absolute top-26 bottom-[calc(max(45vh,20rem)+4.5rem)] left-[0.875rem] md:top-6"
                 aria-hidden="true"
             >
                 <div data-sf-fill class="sf-fill"></div>
             </div>
-            {entries.map(entry => (
+            <ol class="pt-22 pb-[max(45vh,20rem)] pl-[4.75rem] md:pt-2">
+                {entries.map(entry => {
+                    const Icon = ICONS[entry.icon]
+                    return (
+                        <li
+                            data-sf-entry
+                            data-year-from={entry.yearFrom}
+                            data-year-to={entry.yearTo}
+                            data-clamp-now={entry.clampToNow ? "" : undefined}
+                            data-start={entry.start}
+                            data-end={entry.end}
+                            data-label={entry.meta}
+                            class:list={[
+                                "sf-entry relative pb-20",
+                                { "is-branch": entry.branch },
+                            ]}
+                        >
+                            {entry.branch && (
+                                <>
+                                    <svg
+                                        class="sf-curve is-out"
+                                        viewBox="0 0 32 46"
+                                        aria-hidden="true"
+                                    >
+                                        {CURVE_OUT_DOTS.map(d => (
+                                            <circle
+                                                class="sf-curve-unlit"
+                                                cx={d.cx}
+                                                cy={d.cy}
+                                                r="1.45"
+                                            />
+                                        ))}
+                                        {CURVE_OUT_DOTS.map(d => (
+                                            <circle
+                                                data-sf-curve-dot
+                                                class="sf-curve-lit"
+                                                cx={d.cx}
+                                                cy={d.cy}
+                                                r="1.55"
+                                            />
+                                        ))}
+                                    </svg>
+                                    <span
+                                        class="sf-rail sf-side"
+                                        aria-hidden="true"
+                                    >
+                                        <span data-sf-fill class="sf-fill" />
+                                    </span>
+                                    <svg
+                                        class="sf-curve is-in"
+                                        viewBox="0 0 32 38"
+                                        aria-hidden="true"
+                                    >
+                                        {CURVE_IN_DOTS.map(d => (
+                                            <circle
+                                                class="sf-curve-unlit"
+                                                cx={d.cx}
+                                                cy={d.cy}
+                                                r="1.45"
+                                            />
+                                        ))}
+                                        {CURVE_IN_DOTS.map(d => (
+                                            <circle
+                                                data-sf-curve-dot
+                                                class="sf-curve-lit"
+                                                cx={d.cx}
+                                                cy={d.cy}
+                                                r="1.55"
+                                            />
+                                        ))}
+                                    </svg>
+                                </>
+                            )}
+                            <span
+                                data-sf-node
+                                class="sf-node"
+                                aria-hidden="true"
+                            >
+                                <span class="sf-node-mask" />
+                                <svg class="sf-node-ring" viewBox="0 0 36 36">
+                                    {RING_DOTS.map(d => (
+                                        <circle
+                                            cx={d.cx}
+                                            cy={d.cy}
+                                            r="1.6"
+                                            fill={d.fill}
+                                            style={`--rd:${d.delay}`}
+                                        />
+                                    ))}
+                                </svg>
+                                <Icon class="sf-node-svg size-[18px]" />
+                            </span>
+                            <div class="sf-body">
+                                <h2 class="text-2xl leading-tight text-pretty xl:text-[1.75rem]">
+                                    {entry.title}
+                                    <span class="text-blue-400">.</span>
+                                </h2>
+                                <div class="mt-1">
+                                    {entry.subtitle && (
+                                        <p class="text-[15px] font-normal text-pretty text-white/70">
+                                            {entry.subtitle}
+                                        </p>
+                                    )}
+                                    <p
+                                        class:list={[
+                                            "text-xs font-normal text-white/50",
+                                            entry.subtitle && "mt-0.5",
+                                        ]}
+                                    >
+                                        {entry.dates}
+                                    </p>
+                                </div>
+                                {entry.paragraphs && (
+                                    <div class="mt-4 max-w-[58ch] space-y-3 text-[15px] leading-relaxed text-white/85 lg:text-base">
+                                        {entry.paragraphs.map(paragraph => (
+                                            <p class="font-normal text-pretty">
+                                                {paragraph}
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+                                {entry.specs && entry.specs.length > 0 && (
+                                    <dl class="mt-5 grid max-w-[58ch] grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-2.5 text-sm leading-relaxed">
+                                        {entry.specs.map(row => (
+                                            <>
+                                                <dt class="text-white/35">
+                                                    {row.label}
+                                                </dt>
+                                                <dd class="text-pretty text-white/60">
+                                                    {Array.isArray(
+                                                        row.value,
+                                                    ) ? (
+                                                        <ul class="space-y-1">
+                                                            {row.value.map(
+                                                                item => (
+                                                                    <li>
+                                                                        {item}
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    ) : (
+                                                        row.value
+                                                    )}
+                                                </dd>
+                                            </>
+                                        ))}
+                                    </dl>
+                                )}
+                            </div>
+                        </li>
+                    )
+                })}
+                <!-- Before 2021 the data runs out: a broken stretch of line, and the
+                     readout glitches its way back to 2004. -->
+                <li data-sf-gap class="sf-gap relative h-72" aria-hidden="true">
+                    <span class="sf-corrupt"></span>
+                </li>
                 <li
                     data-sf-entry
-                    data-year={entry.year}
-                    data-start={entry.start}
-                    data-end={entry.end}
-                    data-label={entry.meta}
-                    class:list={[
-                        "sf-entry relative pb-20",
-                        { "is-branch": entry.branch },
-                    ]}
+                    data-year-from="2004"
+                    data-year-to="2004"
+                    data-label="life · 2004"
+                    class="sf-entry relative"
                 >
-                    {entry.branch && (
-                        <>
-                            <svg
-                                class="sf-curve is-out"
-                                viewBox="0 0 28 32"
-                                aria-hidden="true"
-                            >
-                                <path d="M 0 0 C 0 16 28 16 28 32" />
-                            </svg>
-                            <span class="sf-rail sf-side" aria-hidden="true">
-                                <span data-sf-fill class="sf-fill" />
-                            </span>
-                            <svg
-                                class="sf-curve is-in"
-                                viewBox="0 0 28 32"
-                                aria-hidden="true"
-                            >
-                                <path d="M 28 0 C 28 16 0 16 0 32" />
-                            </svg>
-                        </>
-                    )}
-                    <span class="sf-node" aria-hidden="true" />
-                    <div class="sf-body">
-                        <p class="font-code text-xs text-white/50">
-                            {entry.meta}
-                        </p>
-                        <h2 class="mt-1.5 text-2xl leading-tight xl:text-[1.75rem]">
-                            {entry.title}
-                            <span class="text-blue-400">.</span>
-                        </h2>
-                        <p class="mt-1 text-white/70">{entry.subtitle}</p>
-                        <ul class="dot-bullets mt-4 max-w-[62ch] space-y-1.5 text-[15px] leading-relaxed text-pretty text-white/85 lg:text-base">
-                            {entry.bullets.map(bullet => (
-                                <li>{bullet}</li>
+                    <span data-sf-node class="sf-node" aria-hidden="true">
+                        <span class="sf-node-mask"></span>
+                        <svg class="sf-node-ring" viewBox="0 0 36 36">
+                            {RING_DOTS.map(d => (
+                                <circle
+                                    cx={d.cx}
+                                    cy={d.cy}
+                                    r="1.6"
+                                    fill={d.fill}
+                                    style={`--rd:${d.delay}`}
+                                />
                             ))}
-                        </ul>
+                        </svg>
+                        <UserRoundPlus class="sf-node-svg size-[18px]" />
+                    </span>
+                    <div class="sf-body">
+                        <h2 class="text-2xl leading-tight xl:text-[1.75rem]">
+                            Born<span class="text-blue-400">.</span>
+                        </h2>
+                        <div class="mt-1">
+                            <p class="text-[15px] font-normal text-pretty text-white/70">
+                                Didn't do much that year.
+                            </p>
+                            <p class="mt-0.5 text-xs font-normal text-white/50">
+                                2004
+                            </p>
+                        </div>
                     </div>
                 </li>
-            ))}
-            <!-- Before 2021 the data runs out: a broken stretch of line, and the
-                 readout glitches its way back to 2004. -->
-            <li data-sf-gap class="sf-gap relative h-72" aria-hidden="true">
-                <span class="sf-corrupt"></span>
-            </li>
-            <li
-                data-sf-entry
-                data-year="2004"
-                data-label="life · 2004"
-                class="sf-entry relative"
-            >
-                <span class="sf-node" aria-hidden="true"></span>
-                <div class="sf-body">
-                    <p class="font-code text-xs text-white/50">life · 2004</p>
-                    <h2 class="mt-1.5 text-2xl leading-tight xl:text-[1.75rem]">
-                        Born<span class="text-blue-400">.</span>
-                    </h2>
-                    <p class="mt-1 text-white/70">Didn't do much that year.</p>
-                </div>
-            </li>
-        </ol>
+            </ol>
+        </div>
     </div>
 </Layout>
 
 <style is:global>
     /* Global because the readout's dots are made in JS. */
 
-    /* Phones: the readout sits in a band under the fixed header. It spans the
-       screen and backs everything above it, so entries never show through the
-       header's faded edge; a short fade underneath lets them slide in. */
-    .sf-band {
-        top: 12.5rem;
-        padding-top: 0.75rem;
-        background: var(--color-charcoal);
+    /* Sub-300ms opacity-only entrance without a full-page blur layer. */
+    .sf-enter {
+        animation: sf-fade-in 220ms ease-out both;
     }
 
-    @media (max-width: 767px) {
-        .sf-band {
-            margin-inline: -1rem;
-            padding-inline: 1rem;
+    @keyframes sf-fade-in {
+        from {
+            opacity: 0;
         }
+    }
 
-        .sf-band::before,
-        .sf-band::after {
-            content: "";
-            position: absolute;
+    /* Phones: the header's dot grid continues down behind the LED year readout
+       so they read as one panel on the exact same --matrix-pitch as Home, kept
+       quieter via --banner-alpha so the heading and lit digits stay clear.
+       Three layers keep Header.astro untouched:
+       1. .sf-mobile-bg (z-10) backs the header + readout in charcoal with an
+          eased bottom fade so scrolling entries never bleed through.
+       2. .sf-mobile-dots (z-20, mix-blend-mode: lighten) shares Header's exact
+          top: 4.5rem grid origin and fills in where Header's dots fade out,
+          without affecting white/blue heading text or double-brightening dots.
+       3. .sf-band (z-20) snaps the 23x7 LED year 1:1 onto --matrix-pitch. */
+    @media (width < 48rem) {
+        .sf-mobile-bg {
+            position: fixed;
             inset-inline: 0;
+            top: 0;
+            z-index: 10;
+            height: calc(4.5rem + 19.5 * var(--matrix-pitch));
+            background: var(--color-charcoal);
             pointer-events: none;
         }
 
-        .sf-band::before {
-            bottom: 100%;
-            height: 12.5rem;
-            background: var(--color-charcoal);
-        }
-
-        .sf-band::after {
+        .sf-mobile-bg::after {
+            content: "";
+            position: absolute;
+            inset-inline: 0;
             top: 100%;
-            height: 1.5rem;
-            background: linear-gradient(var(--color-charcoal), transparent);
+            height: 2rem;
+            background: linear-gradient(
+                to bottom,
+                rgb(18 18 18 / 1) 0%,
+                rgb(18 18 18 / 0.85) 28%,
+                rgb(18 18 18 / 0.5) 56%,
+                rgb(18 18 18 / 0.18) 80%,
+                rgb(18 18 18 / 0) 100%
+            );
         }
-    }
 
-    @media (min-width: 456px) and (max-width: 767px) {
+        .sf-mobile-dots {
+            position: fixed;
+            inset-inline: 0;
+            top: 4.5rem;
+            z-index: 20;
+            height: calc(21 * var(--matrix-pitch));
+            pointer-events: none;
+            mix-blend-mode: lighten;
+            background-image: radial-gradient(
+                circle,
+                color-mix(
+                        in srgb,
+                        white calc(var(--banner-alpha) * 100%),
+                        var(--color-charcoal)
+                    )
+                    calc(var(--matrix-radius) - 0.5px),
+                transparent calc(var(--matrix-radius) + 0.5px)
+            );
+            background-size: var(--matrix-pitch) var(--matrix-pitch);
+            mask-image: linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 52px,
+                black 72px,
+                black calc(100% - 36px),
+                transparent 100%
+            );
+        }
+
         .sf-band {
-            top: 13.5rem;
-            margin-inline: -1.5rem;
-            padding-inline: 1.5rem;
+            position: fixed;
+            top: calc(4.5rem + 11 * var(--matrix-pitch));
+            left: calc(2 * var(--matrix-pitch));
+            z-index: 20;
+            pointer-events: none;
         }
 
-        .sf-band::before {
-            height: 13.5rem;
+        .sf-year {
+            width: calc(23 * var(--matrix-pitch));
+            height: calc(7 * var(--matrix-pitch));
+        }
+
+        /* Off dots step aside so the shared background dot grid shows through. */
+        .sf-year circle:not(.on) {
+            opacity: 0;
         }
     }
 
-    @media (min-width: 768px) {
+    @media (width >= 28.5rem) and (width < 48rem) {
+        .sf-mobile-bg {
+            height: calc(4.5rem + 20.5 * var(--matrix-pitch));
+        }
+
+        .sf-mobile-dots {
+            height: calc(22 * var(--matrix-pitch));
+            mask-image: linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 60px,
+                black 82px,
+                black calc(100% - 36px),
+                transparent 100%
+            );
+        }
+
+        .sf-band {
+            top: calc(4.5rem + 12 * var(--matrix-pitch));
+            left: calc(3 * var(--matrix-pitch));
+        }
+    }
+
+    /* Short landscape phones: drop the fixed readout band so entries aren't
+       crushed into a ~70px slit. */
+    @media (width < 48rem) and (max-height: 500px) {
+        .sf-mobile-bg,
+        .sf-mobile-dots,
+        .sf-band {
+            display: none;
+        }
+
+        [data-sofar] ol {
+            padding-top: 1.5rem;
+        }
+
+        [data-sf-main-rail] {
+            top: 2.5rem;
+        }
+    }
+
+    @media (width >= 48rem) {
         .sf-band {
             top: 19rem;
-            padding-top: 0;
-            background: none;
         }
     }
 
-    /* LEDs keep their colour; only opacity changes, in a left-to-right wipe
-       set by --d. */
+    /* LEDs keep their colour; only opacity changes. Extinguishing dots drop
+       immediately (0ms delay) so rapid scrubbing never leaves stale trails;
+       lighting dots sweep left to right via --d. */
     .sf-led circle {
         opacity: 0.1;
-        transition: opacity 140ms ease-out var(--d, 0ms);
+        transition: opacity 95ms var(--ease-out-strong);
     }
 
     .sf-led circle.on {
         opacity: 1;
+        transition: opacity 95ms var(--ease-out-strong) var(--d, 0ms);
     }
 
     .sf-led circle.past {
@@ -223,51 +541,53 @@ const bars = JSON.stringify(
         clip-path: inset(0 0 100% 0);
     }
 
-    /* Lanes, relative to each entry's left edge: the main line, and the work
-       branch one lane to the right. */
+    /* Lanes sized for 36px LED ring nodes: main rail at left 0.875rem
+       (center +1.5px), work branch 32px (2rem) right, ~12px air before text. */
     .sf-entry,
     .sf-gap {
-        --lane: calc(-3.25rem + 1.5px);
+        --lane: calc(-3.875rem + 1.5px);
     }
 
     .sf-entry.is-branch {
-        --lane: calc(-1.5rem + 1.5px);
+        --lane: calc(-1.875rem + 1.5px);
     }
 
     .sf-side {
         position: absolute;
-        top: 0.75rem;
-        bottom: 3.5rem;
+        top: 1.625rem;
+        bottom: 3.75rem;
         left: calc(var(--lane) - 1.5px);
     }
 
     .sf-curve {
         position: absolute;
-        left: calc(-3.25rem + 1.5px);
-        width: 1.75rem;
-        height: 2rem;
+        left: calc(-3.875rem + 1.5px);
+        width: 2rem;
+        height: 2.375rem;
         overflow: visible;
     }
 
     .sf-curve.is-out {
-        top: calc(0.62rem - 2rem);
+        height: 2.875rem;
+        top: -2.25rem;
     }
 
     .sf-curve.is-in {
-        bottom: 1.5rem;
+        bottom: 1.375rem;
     }
 
-    .sf-curve path {
-        fill: none;
-        stroke: rgb(255 255 255 / 0.22);
-        stroke-width: 3;
-        stroke-linecap: round;
-        stroke-dasharray: 0 7;
-        transition: stroke 200ms ease-out;
+    /* Individual dot-by-dot LED reveal on the branch curves (opacity only). */
+    .sf-curve-unlit {
+        fill: rgb(255 255 255 / 0.22);
     }
 
-    .sf-curve[data-on] path {
-        stroke: var(--color-blue-400);
+    .sf-curve-lit {
+        fill: var(--color-blue-400);
+        opacity: 0;
+    }
+
+    .sf-curve-lit[data-on] {
+        opacity: 1;
     }
 
     /* Charcoal bands knock dots out of the line at uneven gaps; what's left
@@ -289,71 +609,131 @@ const bars = JSON.stringify(
         );
     }
 
+    /* Node: rests as a 13.6px hollow dot (::before), lights a solid blue dot
+       layer (::after) once passed, and when active lights a 12-dot LED ring in
+       place around the 18px icon. Only GPU-composited opacity and transform
+       ever animate. */
     .sf-node {
         position: absolute;
-        top: 0.2rem;
-        left: calc(var(--lane) - 0.425rem);
-        width: 0.85rem;
-        height: 0.85rem;
-        border-radius: 50%;
-        background: var(--color-charcoal);
-        box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+        top: -0.15rem;
+        left: calc(var(--lane) - 1.125rem);
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        pointer-events: none;
     }
 
-    /* Node fill and halo are separate layers so only opacity and transform
-       change. Passed: filled. Lit: filled with a halo. */
     .sf-node::before,
     .sf-node::after {
         content: "";
         position: absolute;
-        inset: 0;
+        z-index: 0;
+        width: 0.85rem;
+        height: 0.85rem;
         border-radius: 50%;
-        opacity: 0;
     }
 
     .sf-node::before {
-        background: var(--color-blue-400);
-        transform: scale(0.6);
-        transition:
-            opacity 200ms ease-out,
-            transform 250ms var(--ease-out-strong);
+        background: var(--color-charcoal);
+        box-shadow:
+            0 0 0 3px var(--color-charcoal),
+            inset 0 0 0 2px rgb(255 255 255 / 0.35);
     }
 
     .sf-node::after {
-        box-shadow: 0 0 12px 2px rgb(96 165 250 / 0.6);
-        transition: opacity 250ms ease-out;
+        background: var(--color-blue-400);
+        opacity: 0;
+        transition: opacity 140ms ease-out;
     }
 
-    [data-passed] > .sf-node::before,
-    [data-lit] > .sf-node::before,
-    [data-lit] > .sf-node::after {
+    [data-passed] > .sf-node::after {
+        opacity: 1;
+    }
+
+    /* Charcoal disc behind the ring so vertical rail dots and passed dot stay masked. */
+    .sf-node-mask {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: 50%;
+        background: var(--color-charcoal);
+        box-shadow: 0 0 0 3px var(--color-charcoal);
+        opacity: 0;
+        transition: opacity 110ms ease-out;
+    }
+
+    .sf-node-ring {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .sf-node-ring circle {
+        opacity: 0;
+        transition: opacity 90ms ease-out;
+    }
+
+    .sf-node-svg {
+        position: relative;
+        z-index: 2;
+        color: var(--color-sky-100);
+        opacity: 0;
+        transform: scale(0.92);
+        transition:
+            opacity 110ms ease-out,
+            transform 160ms var(--ease-out-strong);
+    }
+
+    [data-lit] > .sf-node > .sf-node-mask {
+        opacity: 1;
+    }
+
+    [data-lit] > .sf-node > .sf-node-ring circle {
+        opacity: 1;
+        transition: opacity 100ms var(--ease-out-strong) var(--rd, 0ms);
+    }
+
+    [data-lit] > .sf-node > .sf-node-svg {
         opacity: 1;
         transform: scale(1);
+        transition:
+            opacity 140ms ease-out 45ms,
+            transform 180ms var(--ease-out-strong) 30ms;
     }
 
-    .sf-body {
-        opacity: 0.3;
-        transition: opacity 250ms ease-out;
+    /* Unified 35% unfocused dim level across the site, gated on JS init so
+       entries stay readable if scripts don't run. */
+    [data-sf-ready] .sf-body {
+        opacity: 0.35;
+        transition: opacity 220ms ease-out;
     }
 
-    [data-passed] > .sf-body {
-        opacity: 0.5;
-    }
-
-    [data-lit] > .sf-body {
+    [data-sf-ready] [data-lit] > .sf-body {
         opacity: 1;
     }
 
+    /* Reduced motion: drop movement and stagger delays, keep gentle opacity fades. */
     @media (prefers-reduced-motion: reduce) {
-        .sf-led circle,
-        .sf-curve path,
-        .sf-body {
-            transition: none;
+        .sf-enter {
+            animation: none;
         }
 
-        .sf-node::before {
+        .sf-led circle,
+        .sf-led circle.on,
+        .sf-node-ring circle,
+        [data-lit] > .sf-node > .sf-node-ring circle {
+            transition-delay: 0ms;
+        }
+
+        .sf-node-svg,
+        [data-lit] > .sf-node > .sf-node-svg {
             transform: none;
-            transition: opacity 150ms ease-out;
+            transition: opacity 140ms ease-out;
         }
     }
 </style>
@@ -361,26 +741,28 @@ const bars = JSON.stringify(
 <script>
     import { onPageLoad } from "@utils/pageLifecycle"
 
-    type Bar = { kind: string; start: number; end: number }
+    type Bar = { index: number; kind: string; start: number; end: number }
 
-    // 5 x 7 LED digits.
-    const DIGITS = [
-        ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
-        ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
-        ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
-        ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
-        ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
-        ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
-        ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
-        ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
-        ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
-        ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
-    ]
+    // 5 x 7 LED glyphs.
+    const GLYPHS: Record<string, string[]> = {
+        "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+        "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+        "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+        "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+        "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+        "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+        "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+        "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+        "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+        "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+        "?": ["01110", "10001", "00001", "00110", "00100", "00000", "00100"],
+        "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
+        " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+    }
     // Months counted from apr 2021, like src/content/soFar.ts.
-    const NOW = (() => {
-        const d = new Date()
-        return (d.getFullYear() - 2021) * 12 + d.getMonth() + 1 - 4
-    })()
+    const TODAY = new Date()
+    const CURRENT_YEAR = TODAY.getFullYear()
+    const NOW = (CURRENT_YEAR - 2021) * 12 + TODAY.getMonth() + 1 - 4
 
     const clamp = (v: number, lo: number, hi: number) =>
         Math.min(hi, Math.max(lo, v))
@@ -388,39 +770,59 @@ const bars = JSON.stringify(
     // Brand gradient, sky-100 -> blue-500.
     const ledColor = (t: number) =>
         `rgb(${mix(224, 59, t)} ${mix(242, 130, t)} ${mix(254, 246, t)})`
-    const dot = (svg: SVGSVGElement, c: number, r: number, t: number) => {
+    const dot = (
+        svg: SVGSVGElement,
+        c: number,
+        r: number,
+        t: number,
+        delayMs: number,
+    ) => {
         const node = document.createElementNS(
             "http://www.w3.org/2000/svg",
             "circle",
         )
         node.setAttribute("cx", String(c * 10 + 5))
         node.setAttribute("cy", String(r * 10 + 5))
-        node.setAttribute("r", "3.6")
+        // 2/3 of the 10-unit pitch, matching the home dot matrix ratio.
+        node.setAttribute("r", "3.33")
         node.setAttribute("fill", ledColor(t))
-        node.style.setProperty("--d", `${c * 8}ms`)
+        node.style.setProperty("--d", `${delayMs}ms`)
         svg.append(node)
         return node
     }
 
     // A 4-digit readout. `flip` is the chance any dot shows wrong, for the
-    // glitchy stretch; otherwise a new value flips over left to right.
+    // glitchy stretch; otherwise a new value sweeps left to right starting from
+    // the first changing digit so single-digit ticks feel immediate.
     const makeYear = (svg: SVGSVGElement) => {
         const dots = Array.from({ length: 7 }, (_, r) =>
             Array.from({ length: 23 }, (_, c) =>
-                dot(svg, c, r, (c + 6 - r) / 28),
+                dot(svg, c, r, (c + 6 - r) / 28, c * 6),
             ),
         )
         let shown = ""
-        return (value: number, flip = 0) => {
-            const text = String(value)
+        return (value: string | number, flip = 0) => {
+            const text = String(value).padStart(4, " ")
             if (text === shown && !flip) return
+            let firstCol = 0
+            if (!flip && shown.length === 4) {
+                for (let d = 0; d < 4; d++) {
+                    if (text[d] !== shown[d]) {
+                        firstCol = d * 6
+                        break
+                    }
+                }
+            }
             shown = flip ? "" : text
             dots.forEach((row, r) =>
                 row.forEach((node, c) => {
                     const col = c % 6
-                    const real =
-                        col < 5 &&
-                        DIGITS[+text[Math.floor(c / 6)]][r][col] === "1"
+                    const glyph = GLYPHS[text[Math.floor(c / 6)]] ?? GLYPHS[" "]
+                    const real = col < 5 && glyph[r][col] === "1"
+                    node.style.setProperty(
+                        "--d",
+                        flip > 0 ? "0ms" : `${Math.max(0, c - firstCol) * 6}ms`,
+                    )
                     node.classList.toggle(
                         "on",
                         col < 5 &&
@@ -436,15 +838,18 @@ const bars = JSON.stringify(
     // row and work below, with year marks underneath.
     const makeStrip = (svg: SVGSVGElement, data: Bar[]) => {
         const cells = ["study", "work"].flatMap((kind, r) =>
-            Array.from({ length: 23 }, (_, c) => ({
-                node: dot(svg, c, r, (c + 6) / 28),
-                owner: data.findIndex(
+            Array.from({ length: 23 }, (_, c) => {
+                const match = data.find(
                     e =>
                         e.kind === kind &&
                         e.start <= c * 3 + 2 &&
                         Math.min(e.end, NOW) >= c * 3,
-                ),
-            })),
+                )
+                return {
+                    node: dot(svg, c, r, (c + 6) / 28, c * 4),
+                    owner: match ? match.index : -1,
+                }
+            }),
         )
         for (let year = 2021; year <= 2026; year++) {
             const text = document.createElementNS(
@@ -473,10 +878,19 @@ const bars = JSON.stringify(
     onPageLoad(signal => {
         const root = document.querySelector<HTMLElement>("[data-sofar]")
         if (!root) return
+        root.setAttribute("data-sf-ready", "")
         const reduced = matchMedia("(prefers-reduced-motion: reduce)")
         const items = [...root.querySelectorAll<HTMLElement>("[data-sf-entry]")]
+        const mainRail = root.querySelector<HTMLElement>("[data-sf-main-rail]")!
         const fills = [...root.querySelectorAll<HTMLElement>("[data-sf-fill]")]
-        const curves = [...root.querySelectorAll<SVGElement>(".sf-curve")]
+        const curves = [
+            ...root.querySelectorAll<SVGSVGElement>(".sf-curve"),
+        ].map(svg => ({
+            svg,
+            dots: [
+                ...svg.querySelectorAll<SVGCircleElement>("[data-sf-curve-dot]"),
+            ],
+        }))
         const gap = root.querySelector<HTMLElement>("[data-sf-gap]")!
         const label = root.querySelector<HTMLElement>("[data-sf-label]")!
         const setYear = makeYear(
@@ -487,74 +901,162 @@ const bars = JSON.stringify(
             JSON.parse(root.dataset.bars!) as Bar[],
         )
 
+        // Resolve year bounds once on the client so "present" entries don't
+        // freeze at build time.
+        const yearRanges = items.map(item => {
+            const to = Number(item.dataset.yearTo)
+            const rawFrom = Number(item.dataset.yearFrom)
+            const from = item.hasAttribute("data-clamp-now")
+                ? Math.max(to, Math.min(rawFrom, CURRENT_YEAR))
+                : rawFrom
+            return { from: Math.max(from, to), to }
+        })
+
         // Measured on load and resize, in page coordinates, so a scroll
-        // update is arithmetic plus writes with no layout reads.
+        // update is pure arithmetic plus writes with no layout reads.
         let nodeY: number[] = []
-        let curveY: number[] = []
+        let curveDots: {
+            el: SVGCircleElement
+            y: number
+            lastOn: boolean | null
+        }[] = []
         let gapTop = 0
-        let spans: { el: HTMLElement; top: number; height: number }[] = []
+        let maxScroll = 0
+        let spans: {
+            el: HTMLElement
+            top: number
+            height: number
+            lastFilled: number
+        }[] = []
         const pageY = (el: Element) => el.getBoundingClientRect().top + scrollY
         const measure = () => {
-            nodeY = items.map(item => pageY(item) + 10)
-            curveY = curves.map(
-                curve =>
-                    pageY(curve) + curve.getBoundingClientRect().height / 2,
-            )
+            nodeY = items.map(item => {
+                const node = item.querySelector<HTMLElement>("[data-sf-node]")!
+                const r = node.getBoundingClientRect()
+                return r.top + scrollY + r.height / 2
+            })
+            // End the main rail at the center of the last ("Born") node.
+            mainRail.style.bottom = "auto"
+            mainRail.style.height = `${Math.max(0, nodeY[nodeY.length - 1] - pageY(mainRail))}px`
+            curveDots = curves.flatMap(({ svg, dots }) => {
+                const rect = svg.getBoundingClientRect()
+                const top = rect.top + scrollY
+                const vbH = svg.viewBox.baseVal.height
+                const scale = vbH > 0 ? rect.height / vbH : 1
+                return dots.map(el => ({
+                    el,
+                    y: top + Number(el.getAttribute("cy")) * scale,
+                    lastOn: null,
+                }))
+            })
             gapTop = pageY(gap)
+            maxScroll = Math.max(
+                0,
+                document.documentElement.scrollHeight -
+                    document.documentElement.clientHeight,
+            )
             spans = fills.map(el => ({
                 el,
                 top: pageY(el),
                 height: el.offsetHeight,
+                lastFilled: -1,
             }))
         }
 
         let current = -1
         let glitching = false
         let lastGlitch = 0
+        let lastGapYear = -1
+        const stepYear = (from: number, to: number, p: number) =>
+            from -
+            Math.min(from - to, Math.floor(clamp(p, 0, 1) * (from - to + 1)))
+
         const update = () => {
             // Where you are on the timeline: the first entry at the top of the
             // page, "Born" at the bottom, proportional in between, so the
-            // newest entry always leads whatever the window height.
+            // newest entry always leads whatever the window height. Leave a
+            // small bottom cushion so subpixel scrollHeight rounding or mobile
+            // viewport chrome can never trap the readout short of 2004.
             const first = nodeY[0]
             const born = nodeY[nodeY.length - 1]
-            const max = document.documentElement.scrollHeight - innerHeight
-            const at =
-                first +
-                (born - first) * (max > 0 ? clamp(scrollY / max, 0, 1) : 0)
-
-            spans.forEach(({ el, top, height }) => {
-                el.style.clipPath = `inset(0 0 ${height - clamp(at - top, 0, height)}px 0)`
-            })
-            curves.forEach((curve, i) =>
-                curve.toggleAttribute("data-on", curveY[i] <= at),
+            const reach = Math.max(
+                1,
+                maxScroll - Math.min(24, maxScroll * 0.15),
             )
+            const p = maxScroll > 0 ? clamp(scrollY / reach, 0, 1) : 0
+            const at = p >= 1 ? born : first + (born - first) * p
+
+            spans.forEach(span => {
+                const raw = clamp(at - span.top, 0, span.height)
+                // Snap to the 7px dot pitch so no rail dot is ever sliced half-blue.
+                const filled =
+                    raw >= span.height ? span.height : Math.floor(raw / 7) * 7
+                if (filled === span.lastFilled) return
+                span.lastFilled = filled
+                span.el.style.clipPath = `inset(0 0 ${span.height - filled}px 0)`
+            })
+            curveDots.forEach(dot => {
+                const on = dot.y <= at
+                if (on === dot.lastOn) return
+                dot.lastOn = on
+                dot.el.toggleAttribute("data-on", on)
+            })
             items.forEach((item, i) =>
                 item.toggleAttribute("data-passed", nodeY[i] <= at),
             )
-
-            // Between the last real entry and "Born": a damaged readout,
-            // mostly 2021 for the first half, mostly 2004 for the second.
-            if (at >= gapTop && at < born) {
-                const now = performance.now()
-                if (!glitching || now - lastGlitch > 140) {
-                    lastGlitch = now
-                    setYear(
-                        at - gapTop < (born - gapTop) / 2 ? 2021 : 2004,
-                        reduced.matches ? 0 : 0.1,
-                    )
-                    label.textContent = "░░░"
-                }
-                glitching = true
-            } else if (glitching) {
-                glitching = false
-                current = -1 // repaint the real readout below
-            }
 
             // The entry you're on: the last one you've reached.
             let next = 0
             nodeY.forEach((y, i) => {
                 if (y <= at) next = i
             })
+
+            // Between the last real entry and "Born": glitch and rewind down
+            // through the missing years until locking onto 2004.
+            if (at >= gapTop && at < born) {
+                const gapFrom = yearRanges[yearRanges.length - 2].to - 1
+                const gapTo = 2005
+                const gapYear = stepYear(
+                    gapFrom,
+                    gapTo,
+                    (at - gapTop) / Math.max(1, born - gapTop),
+                )
+                const now = performance.now()
+                if (
+                    !glitching ||
+                    gapYear !== lastGapYear ||
+                    now - lastGlitch > 110
+                ) {
+                    lastGlitch = now
+                    lastGapYear = gapYear
+                    setYear(gapYear, reduced.matches ? 0 : 0.12)
+                    label.textContent = "░░░"
+                }
+                glitching = true
+            } else {
+                if (glitching) {
+                    glitching = false
+                    lastGapYear = -1
+                    label.textContent = items[next].dataset.label!
+                }
+                const { from, to } = yearRanges[next]
+                if (from === to) {
+                    setYear(from)
+                } else {
+                    const spanStart = nodeY[next]
+                    const spanEnd =
+                        next === items.length - 2 ? gapTop : nodeY[next + 1]
+                    setYear(
+                        stepYear(
+                            from,
+                            to,
+                            (at - spanStart) /
+                                Math.max(1, spanEnd - spanStart),
+                        ),
+                    )
+                }
+            }
+
             if (next === current) return
             current = next
 
@@ -574,9 +1076,7 @@ const bars = JSON.stringify(
                 item.toggleAttribute("data-lit", lit.has(i)),
             )
             setStrip(lit, current)
-            if (glitching) return
-            setYear(Number(items[current].dataset.year))
-            label.textContent = items[current].dataset.label!
+            if (!glitching) label.textContent = items[current].dataset.label!
         }
 
         let frame = 0
@@ -592,9 +1092,17 @@ const bars = JSON.stringify(
         }
         addEventListener("scroll", schedule, { signal, passive: true })
         addEventListener("resize", relayout, { signal, passive: true })
+        visualViewport?.addEventListener("resize", relayout, {
+            signal,
+            passive: true,
+        })
         // Fonts and late layout shifts move things without a resize.
         const observer = new ResizeObserver(relayout)
         observer.observe(root)
+        observer.observe(document.documentElement)
+        document.fonts?.ready.then(() => {
+            if (!signal.aborted) relayout()
+        })
         relayout()
         return () => {
             cancelAnimationFrame(frame)
