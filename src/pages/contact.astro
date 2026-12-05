@@ -118,7 +118,7 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
 
     /* Status indicator: anchored mathematically on the 45° rim of the circle.
        The outer element stays opaque so the charcoal cutout never fades; ::before
-       is the blurred lit-LED halo (matching Logo.astro), .cp-led-hdr adds HDR
+       is the blurred lit-LED halo (steady, like Logo.astro's), .cp-led-hdr adds HDR
        luminance on HDR displays, and ::after is the subtle outward pulse. */
     .cp-led {
         position: absolute;
@@ -157,7 +157,7 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
         }
     }
     .cp-led[data-state="awake"]::before {
-        animation: cp-halo 2.6s ease-in-out infinite alternate;
+        opacity: 0.3;
     }
     .cp-led[data-state="late"]::before {
         opacity: 0.22;
@@ -177,7 +177,7 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
             display: block;
         }
         .cp-led[data-state="awake"] .cp-led-hdr {
-            opacity: 0.7;
+            opacity: 0.45;
         }
         .cp-led[data-state="late"] .cp-led-hdr {
             opacity: 0.2;
@@ -196,7 +196,7 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
         pointer-events: none;
     }
     .cp-led[data-state="awake"]::after {
-        animation: cp-pulse 3s var(--ease-out-strong) infinite;
+        animation: cp-pulse 3s steps(1, end) infinite;
     }
     .cp-led[data-state="late"] {
         background: color-mix(in srgb, var(--color-blue-400) 42%, var(--color-charcoal));
@@ -220,19 +220,35 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
     .cp-led[data-blink]::after {
         animation: cp-ack-ring 480ms var(--ease-out-strong);
     }
-    @keyframes cp-halo {
-        from { opacity: 0.3; }
-        to { opacity: 0.85; }
-    }
+    /* Held keyframes, not a smooth curve: a continuous animation makes Chrome
+       redraw at the display's full refresh rate forever (~10% GPU at idle on a
+       120Hz Mac). The value moves in equal steps, each switched in where the
+       --ease-out-strong curve crosses halfway to it, and steps(1, end) holds
+       it: the same shape, but the screen only updates when the value moves
+       (a dimming LED's steps). Regenerate with scripts/held-keyframes.mjs. */
     @keyframes cp-pulse {
-        0% {
-            transform: scale(1);
-            opacity: 0.5;
-        }
-        55%, 100% {
-            transform: scale(1.65);
-            opacity: 0;
-        }
+        0% { transform: scale(1); opacity: 0.5; }
+        0.96% { transform: scale(1.065); opacity: 0.45; }
+        1.61% { transform: scale(1.097); opacity: 0.425; }
+        2.28% { transform: scale(1.13); opacity: 0.4; }
+        2.96% { transform: scale(1.163); opacity: 0.375; }
+        3.66% { transform: scale(1.195); opacity: 0.35; }
+        4.39% { transform: scale(1.228); opacity: 0.325; }
+        5.14% { transform: scale(1.26); opacity: 0.3; }
+        5.93% { transform: scale(1.292); opacity: 0.275; }
+        6.76% { transform: scale(1.325); opacity: 0.25; }
+        7.65% { transform: scale(1.357); opacity: 0.225; }
+        8.61% { transform: scale(1.39); opacity: 0.2; }
+        9.66% { transform: scale(1.423); opacity: 0.175; }
+        10.83% { transform: scale(1.455); opacity: 0.15; }
+        12.16% { transform: scale(1.488); opacity: 0.125; }
+        13.74% { transform: scale(1.52); opacity: 0.1; }
+        15.67% { transform: scale(1.552); opacity: 0.075; }
+        18.22% { transform: scale(1.585); opacity: 0.05; }
+        21.99% { transform: scale(1.617); opacity: 0.025; }
+        29.51% { transform: scale(1.65); opacity: 0; }
+        55% { transform: scale(1.65); opacity: 0; }
+        100% { transform: scale(1.65); opacity: 0; }
     }
     @keyframes cp-ack {
         0% { transform: translate(50%, 50%) scale(1); }
@@ -343,7 +359,6 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
 
     @media (prefers-reduced-motion: reduce) {
         .cp-enter { animation: none; }
-        .cp-led[data-state="awake"]::before { animation: none; opacity: 0.55; }
         .cp-led[data-state="awake"]::after,
         .cp-led[data-blink],
         .cp-led[data-blink]::after { animation: none; }
