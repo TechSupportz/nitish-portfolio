@@ -5,10 +5,9 @@
 // The navbar script drives the boot (`is-boot` on the svg) and the hover
 // chase (--o / --go / --ho on the layers).
 //
-// The dot's breathing halo is its own svg behind the mark. Opacity on an
-// element inside an svg can't run on the compositor, so breathing it in there
-// repainted the blurred layer every frame, forever, on every page. On the
-// outer <svg> it's a compositor animation.
+// The dot's halo is its own svg behind the mark, lit at a steady level. It
+// used to breathe, but even as a compositor animation that kept Chrome
+// redrawing every page at full refresh rate (docs/adr/0004-held-keyframes.md).
 type Props = {
     class?: string
 }
@@ -82,7 +81,7 @@ const layers = ["off", "g", "l"] as const
         position: absolute;
         inset: 0;
         pointer-events: none;
-        animation: logo-breathe 2.6s ease-in-out infinite alternate;
+        opacity: 0.55;
     }
 
     rect,
@@ -193,26 +192,11 @@ const layers = ["off", "g", "l"] as const
         }
     }
 
-    @keyframes logo-breathe {
-        from {
-            opacity: 0.2;
-        }
-        to {
-            opacity: 0.75;
-        }
-    }
-
     @media (prefers-reduced-motion: reduce) {
         .l,
         .g,
-        .halo-wrap,
-        .nlogo-halo {
+        .halo-wrap {
             animation: none !important;
-        }
-
-        /* No breathing: rest where the old static halo sat */
-        .nlogo-halo {
-            opacity: 0.55;
         }
     }
 </style>
