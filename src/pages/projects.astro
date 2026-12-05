@@ -3,16 +3,37 @@ import ProjectCard from "@components/project/card/ProjectCard.astro"
 import ProjectsEggPrompt from "@components/project/terminal/easter-egg/ProjectsEggPrompt.astro"
 import ProjectsTerminal from "@components/project/terminal/ProjectsTerminal.astro"
 import Layout from "@layouts/Layout.astro"
+import { Coffee, Star, Zap } from "@lucide/astro"
 import { projectGroups as groups } from "@content/projects"
+import type { TProjectCategory } from "@src/types/ProjectContentType"
+
+const categoryIcons: Record<TProjectCategory, typeof Zap> = {
+    featured: Star,
+    personal: Zap,
+    hackathon: Coffee,
+}
 ---
 
 <Layout title="projects." headerTitle="projects.">
     <div data-projects class="lg:flex lg:px-12 lg:pt-12 xl:px-16">
         <ProjectsTerminal groups={groups} />
         <div class="flex w-full motion-preset-focus flex-col gap-12 px-6 pt-12 motion-delay-75 motion-duration-1000 md:px-8 lg:ml-[25vw] lg:w-3/4 lg:gap-16 lg:px-0 lg:pt-0 lg:pb-40 wmax:ml-100">
-            {groups.flatMap(group =>
-                group.items.map(project => <ProjectCard {...project} />),
-            )}
+            {groups.flatMap(({ category, items }) => {
+                const Icon = categoryIcons[category]
+                return [
+                    <div
+                        class="-mb-6 flex items-center gap-4 font-code text-sm text-white/50 lg:-mb-8"
+                        aria-hidden="true"
+                    >
+                        <span class="flex shrink-0 items-center gap-2">
+                            <Icon class="size-4 text-white/35" />
+                            {category}/
+                        </span>
+                        <span class="dotted-rule flex-1" />
+                    </div>,
+                    ...items.map(project => <ProjectCard {...project} />),
+                ]
+            })}
             <div
                 data-egg-slot
                 class="relative -mx-6 overflow-x-clip px-6 pb-60 font-code text-sm md:-mx-8 md:px-8 lg:hidden"

@@ -44,7 +44,7 @@ const L_DOTS = [
     data-project-card
     data-category={category}
     data-name={name}
-    class="group grid scroll-mt-62 items-start gap-5 xs:scroll-mt-66 md:scroll-mt-78 md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] md:gap-8 lg:scroll-mt-72 xl:gap-10"
+    class="group grid scroll-mt-62 items-start gap-5 xs:scroll-mt-66 md:scroll-mt-78 md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] md:gap-8 lg:scroll-mt-72 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-10 2xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]"
 >
     <div class="relative">
         <span class="card-brackets" aria-hidden="true">
@@ -61,10 +61,10 @@ const L_DOTS = [
                 class="card-img w-full"
                 src={imageUrl}
                 alt={`${title} preview`}
-                width={900}
-                height={600}
-                widths={[300, 450, 600, 800, 900]}
-                sizes="(min-width: 1024px) 32vw, (min-width: 768px) 44vw, 92vw"
+                width={1200}
+                height={800}
+                widths={[300, 450, 600, 800, 900, 1200]}
+                sizes="(min-width: 1536px) 40vw, (min-width: 1280px) 36vw, (min-width: 1024px) 32vw, (min-width: 768px) 44vw, 92vw"
             />
         </div>
     </div>
