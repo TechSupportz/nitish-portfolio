@@ -9,7 +9,7 @@ export type TProject = {
     icons: TProjectIcon[]
 }
 
-export type TProjectCategory = "featured" | "personal" | "hackathon"
+export type TProjectCategory = "featured" | "side-quests" | "hackathons"
 export type TProjectContent = Record<TProjectCategory, TProject[]>
 
 // A project as listed on the projects page: with its anchor ID and terminal name.

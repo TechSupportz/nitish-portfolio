@@ -60,7 +60,7 @@ export const projectContent: TProjectContent = {
             icons: ["swift", "ios", "figma"],
         },
     ],
-    personal: [
+    "side-quests": [
         {
             title: "Native Glass Navbar",
             description:
@@ -109,7 +109,7 @@ export const projectContent: TProjectContent = {
             icons: ["astro", "react", "typescript"],
         },
     ],
-    hackathon: [
+    hackathons: [
         {
             title: "Andrea",
             description:
