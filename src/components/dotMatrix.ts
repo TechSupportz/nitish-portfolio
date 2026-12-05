@@ -182,6 +182,9 @@ const fillBatches = (
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
+// How bright the grid is at the very top, behind the navbar
+const TOP_DIM = 0.35
+
 // Same falloff as the old CSS mask:
 // linear-gradient(to bottom, transparent, 15%, white, 80%, transparent)
 const fadeMask = (progress: number) =>
@@ -346,7 +349,9 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         const firstRow = Math.ceil((area.top - OFFSET) / PITCH)
         // Margin (in dots) keeping the icon in from the top-right corner
         const insetCols = fill ? 2 : 4
-        const insetRows = fill ? 2 : 4
+        // Low on desktop: the grid now runs behind the navbar, so the icon
+        // can sit higher and read as centred with the text
+        const insetRows = fill ? 2 : 1
         icon = {
             c0: Math.min(lastCol, cols - 1) - insetCols - size + 1,
             r0: Math.max(firstRow, 0) + insetRows,
@@ -868,18 +873,19 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
 
         cols = Math.max(0, Math.floor((box.width - OFFSET) / PITCH) + 1)
         rows = Math.max(0, Math.floor((box.height - OFFSET) / PITCH) + 1)
-        // Keep the resting grid faded below the navbar so the logo area
-        // stays clean at rest, while still letting the reveal wave emerge
-        // directly from the logo dot behind the transparent navbar.
+        // The grid runs from the top of the screen, behind the navbar: dim
+        // there (the site's 35%), easing up to full by the middle and fading
+        // out lower down, like every page's dotted header. The icon still
+        // sits below the navbar.
         const navBottom =
             document.querySelector(".navbar")?.getBoundingClientRect().bottom ??
             0
         const gridTop = Math.max(0, navBottom - box.top)
-        const gridHeight = Math.max(1, box.height - gridTop)
         mask = new Float32Array(rows).map((_, r) => {
-            const y = OFFSET + r * PITCH
-            if (y < gridTop) return 0
-            return fadeMask(clamp((y - gridTop) / gridHeight))
+            const progress = clamp((OFFSET + r * PITCH) / box.height)
+            return progress <= 0.5
+                ? TOP_DIM + (1 - TOP_DIM) * fadeMask(progress)
+                : fadeMask(progress)
         })
 
         placeIcon(gridTop)

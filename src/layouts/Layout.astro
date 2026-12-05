@@ -102,7 +102,9 @@ const { title, center, headerTitle, disableScroll, noSelect, noOverscroll } =
         <Posthog />
         <Drawer />
         <div class="fixed top-0 z-20 w-full">
-            <Navbar transparent={!headerTitle} />
+            <!-- Always transparent: the dot grid runs up behind it (Header's
+                 backdrop on subpages, the page's own grid elsewhere). -->
+            <Navbar transparent />
             {headerTitle && <Header title={headerTitle} />}
         </div>
         <div
