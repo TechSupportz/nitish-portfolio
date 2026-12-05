@@ -9,7 +9,7 @@ const stop = title.endsWith(".")
 const text = stop ? title.slice(0, -1) : title
 ---
 
-<div class="relative flex h-32 w-full flex-col justify-center xs:h-36 md:h-56">
+<div class="relative flex h-32 w-full flex-col justify-center pb-6 xs:h-36 md:h-56 md:pb-12">
     <div class="header-backdrop" aria-hidden="true">
         <div class="header-tint"></div>
         <div class="header-dots dot-grid"></div>
@@ -23,10 +23,20 @@ const text = stop ? title.slice(0, -1) : title
 </div>
 
 <style>
+    /* Reaches up behind the navbar (72px, 80px from md) so the dots run to
+       the top of the screen. */
     .header-backdrop {
         position: absolute;
-        inset: 0;
+        inset: -4.5rem 0 0;
+        /* Behind the navbar and heading it now reaches up under. */
+        z-index: -1;
         pointer-events: none;
+    }
+
+    @media (width >= 48rem) {
+        .header-backdrop {
+            top: -5rem;
+        }
     }
 
     .header-backdrop > * {
@@ -56,12 +66,13 @@ const text = stop ? title.slice(0, -1) : title
         );
     }
 
-    /* The dots fade in under the navbar and dissolve before the content. */
+    /* The dots run from the top of the screen, behind the navbar: dim there
+       (the site's 35%), full by the middle, and dissolved before the
+       content. Home's matrix fades the same way. */
     .header-dots {
         mask-image: linear-gradient(
             to bottom,
-            transparent,
-            black 25%,
+            rgb(0 0 0 / 0.35),
             black 50%,
             transparent 90%
         );
