@@ -16,14 +16,37 @@ type Props = {
     // Stops the phone rubber-band bounce on pages that shouldn't scroll.
     noOverscroll?: boolean
     center?: boolean
+    // One screen tall and locked: the slot fills what's left under the
+    // navbar, the page never scrolls, drags or bounces, and the browser's
+    // own zoom is off because the page handles pinch itself (Resume).
+    fullscreen?: boolean
 }
 
-const { title, center, headerTitle, disableScroll, noSelect, noOverscroll } =
-    Astro.props
+const {
+    title,
+    center,
+    headerTitle,
+    disableScroll,
+    noSelect,
+    noOverscroll,
+    fullscreen,
+} = Astro.props
+
+const viewport = fullscreen
+    ? "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    : "width=device-width"
 ---
 
 <!doctype html>
-<html lang="en" class:list={[{ "overscroll-none": noOverscroll }]}>
+<html
+    lang="en"
+    class:list={[
+        {
+            "overscroll-none": noOverscroll || fullscreen,
+            "touch-none overflow-hidden": fullscreen,
+        },
+    ]}
+>
     <head>
         <ClientRouter fallback="swap" />
         <meta charset="UTF-8" />
@@ -32,7 +55,7 @@ const { title, center, headerTitle, disableScroll, noSelect, noOverscroll } =
             name="description"
             content="Your friendly neighbourhood Software Developer! 👨🏾‍💻"
         />
-        <meta name="viewport" content="width=device-width" />
+        <meta name="viewport" content={viewport} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <Font cssVariable="--font-dm-sans" preload />
         <Font cssVariable="--font-poppins" preload />
@@ -95,7 +118,8 @@ const { title, center, headerTitle, disableScroll, noSelect, noOverscroll } =
             {
                 "lg:overflow-hidden": disableScroll,
                 "select-none": noSelect,
-                "overscroll-none": noOverscroll,
+                "overscroll-none": noOverscroll || fullscreen,
+                "overflow-hidden": fullscreen,
             },
         ]}
     >
@@ -109,8 +133,10 @@ const { title, center, headerTitle, disableScroll, noSelect, noOverscroll } =
         </div>
         <div
             class:list={[
-                "m-auto h-full max-w-screen-2xl",
-                {
+                fullscreen
+                    ? "flex h-svh flex-col overflow-hidden"
+                    : "m-auto h-full max-w-screen-2xl",
+                !fullscreen && {
                     "pt-18": !center && !headerTitle,
                     "mt-50 xs:mt-54 md:mt-66": !!headerTitle,
                     "flex flex-col items-center justify-center": center,

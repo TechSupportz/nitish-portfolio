@@ -1,5 +1,5 @@
 ---
-// Phone nav: a "more" pill in the bottom-right thumb corner opens a
+// Phone nav: a "more" pill in the navbar's top-right corner opens a
 // full-screen frost. A ring of lit dots grows out of the pill to switch the
 // grid on, and each line of the menu rises in as the ring reaches it;
 // closing, the ring contracts back into the pill. Desktop has the inline
@@ -12,6 +12,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
 const elsewhere = [
     ["GitHub", "https://github.tnitish.com/"],
     ["LinkedIn", "https://linkedin.tnitish.com/"],
+    ["Resume", "/resume"],
 ]
 // 3 x 3 LED glyph: all lit when closed, only the X lit when open.
 const X_DOTS = [0, 2, 4, 6, 8]
@@ -63,16 +64,11 @@ const X_DOTS = [0, 2, 4, 6, 8]
                 id="drawer-rule"
                 class="drawer-rule dot-grid drawer-stagger my-8"
                 aria-hidden="true"
-            >
-            </div>
-            <p
-                class="drawer-eyebrow drawer-stagger mb-3 text-sm text-white/65"
-            >
+            ></div>
+            <p class="drawer-eyebrow drawer-stagger mb-3 text-sm text-white/65">
                 elsewhere
             </p>
-            <ul
-                class="drawer-stagger flex gap-6 font-display text-lg font-semibold text-white/90"
-            >
+            <ul class="drawer-stagger flex gap-6 font-display text-lg font-semibold text-white/90">
                 {elsewhere.map(([label, href]) => (
                     <li>
                         <a href={href} class="group">
@@ -111,7 +107,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
-        padding: 0 1.5rem calc(7rem + env(safe-area-inset-bottom));
+        padding: 0 1.5rem calc(3rem + env(safe-area-inset-bottom));
         /* One even tint, dark enough that bright page content underneath
            never washes out the links or the blue full stop. */
         background: rgb(18 18 18 / 0.86);
@@ -199,16 +195,18 @@ const X_DOTS = [0, 2, 4, 6, 8]
         filter: none;
     }
 
+    /* Sits in Navbar's row: its right padding, centred on the logo's box
+       (48px, 56px from md). */
     .drawer-pill {
         position: fixed;
         z-index: 50;
-        right: 1.25rem;
-        bottom: calc(1.25rem + env(safe-area-inset-bottom));
-        height: 3.25rem;
+        top: 0.875rem;
+        right: 1rem;
+        height: 2.75rem;
         display: flex;
         align-items: center;
         gap: 0.625rem;
-        padding: 0 1.375rem 0 1.25rem;
+        padding: 0 1.125rem 0 1rem;
         border-radius: 999px;
         background: rgb(18 18 18 / 0.86);
         -webkit-backdrop-filter: blur(20px) saturate(1.3);
@@ -227,6 +225,13 @@ const X_DOTS = [0, 2, 4, 6, 8]
         -webkit-user-select: none;
         user-select: none;
         transition: scale 150ms ease-out;
+    }
+
+    @media (width >= 48rem) {
+        .drawer-pill {
+            top: 1.125rem;
+            right: 2rem;
+        }
     }
 
     .drawer-pill:active {
@@ -277,7 +282,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
         opacity: 1;
     }
 
-    /* On the first home visit the pill rises in with the nav, after the
+    /* On the first home visit the pill drops in with the nav, after the
        logo boot. */
     :global(html[data-home-boot="true"]) .drawer-pill {
         animation: drawer-pill-enter 500ms var(--ease-out-strong)
@@ -287,7 +292,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
     @keyframes drawer-pill-enter {
         from {
             opacity: 0;
-            translate: 0 8px;
+            translate: 0 -8px;
         }
     }
 
@@ -305,7 +310,10 @@ const X_DOTS = [0, 2, 4, 6, 8]
 </style>
 
 <script>
-    import { type CloseStyle, mountDrawerMatrix } from "@components/drawerMatrix"
+    import {
+        type CloseStyle,
+        mountDrawerMatrix,
+    } from "@components/drawerMatrix"
     import { isDrawerOpen } from "@store/uiStore"
     import { getNavLinks } from "@utils/navLinks"
 
@@ -318,8 +326,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
     const toggle = document.getElementById("drawer-toggle")
     const rule = document.getElementById("drawer-rule")
 
-    const matrix =
-        frost && canvas ? mountDrawerMatrix(frost, canvas) : null
+    const matrix = frost && canvas ? mountDrawerMatrix(frost, canvas) : null
 
     // Snap the divider onto a grid row using the exact fractional pitch from
     // --matrix-dot (offsetHeight rounds to an integer, drifting rows apart).

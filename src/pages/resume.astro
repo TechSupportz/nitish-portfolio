@@ -1,0 +1,994 @@
+---
+// Unlisted: reached from Contact or a shared link, never the nav.
+// A document viewer on the shared Layout (fullscreen): one screen tall,
+// the sheet fits it, and the floating pills hold download, copy and zoom.
+import Highlight from "@components/Highlight.astro"
+import Layout from "@layouts/Layout.astro"
+import { Check, Download, Link, Minus, Plus } from "@lucide/astro"
+
+const PDF = "/resume.pdf"
+const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
+---
+
+<Layout title="resume." fullscreen>
+    <!-- Outside main: its size container would clip a fixed layer to
+         itself, and the grid runs up behind the navbar. -->
+    <div
+        class="rs-dots dot-grid pointer-events-none fixed inset-0 opacity-60"
+        aria-hidden="true"
+    ></div>
+    <main data-resume class="rs-main relative min-h-0 flex-1">
+        <div
+            data-stage
+            class="rs-scroll absolute inset-0 z-10 flex flex-col overflow-auto"
+        >
+            <!-- Pages render here; A4 space is held so nothing jumps. -->
+            <div
+                data-sheet
+                class="rs-sheet m-auto flex shrink-0 flex-col gap-5"
+            >
+                <div class="rs-page relative aspect-[595/842] w-full">
+                    <div class="rs-ph"></div>
+                </div>
+            </div>
+
+            <div
+                data-fallback
+                hidden
+                class="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 text-center"
+            >
+                <p class="text-white/50">
+                    Couldn't draw it here, but the file's fine.
+                </p>
+                <div class="flex items-center gap-6">
+                    <a
+                        href={PDF}
+                        download={FILENAME}
+                        data-download
+                        data-astro-prefetch="false"
+                        class="group rs-btn font-display text-xl font-bold"
+                    >
+                        <Highlight>download</Highlight>
+                        <span class="text-blue-400">.</span>
+                    </a>
+                    <a
+                        href={PDF}
+                        target="_blank"
+                        rel="noopener"
+                        data-open-raw
+                        data-astro-prefetch="false"
+                        class="rs-btn rs-dim font-code text-xs"
+                    >
+                        open ↗
+                    </a>
+                </div>
+            </div>
+
+            <noscript>
+                <p class="mx-auto mt-10 text-center text-white/50">
+                    <a
+                        href={PDF}
+                        download={FILENAME}
+                        class="font-display font-bold text-white underline underline-offset-4"
+                    >
+                        download
+                    </a>
+                    or{" "}
+                    <a
+                        href={PDF}
+                        class="text-white underline underline-offset-4"
+                    >
+                        open the PDF
+                    </a>
+                </p>
+            </noscript>
+        </div>
+
+        <!-- Floating docks: the Drawer's frosted pill, one for the file, one for zoom -->
+        <div class="pointer-events-none absolute inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-30 flex justify-center md:bottom-8">
+            <div class="rs-dock-row flex min-w-max justify-between gap-4">
+                <div
+                    class="rs-dock pointer-events-auto flex h-13 items-center rounded-full px-1.5 text-sm"
+                    role="toolbar"
+                    aria-label="Resume actions"
+                >
+                    <a
+                        href={PDF}
+                        download={FILENAME}
+                        data-download
+                        data-astro-prefetch="false"
+                        class="rs-btn flex h-full items-center gap-2 px-3.5 font-medium text-white"
+                    >
+                        <Download
+                            class="size-4"
+                            stroke-width={2.25}
+                            aria-hidden="true"
+                        />
+                        download
+                    </a>
+                    <span class="rs-sep" aria-hidden="true"></span>
+                    <button
+                        type="button"
+                        data-copy
+                        aria-label="Copy resume link"
+                        class="rs-btn rs-dim flex h-full items-center gap-2 px-3.5"
+                    >
+                        <span
+                            class="grid-overlap place-items-center"
+                            aria-hidden="true"
+                        >
+                            <span data-copy-idle>
+                                <Link class="size-4" />
+                            </span>
+                            <span
+                                data-copy-done
+                                class="text-blue-400 opacity-0"
+                            >
+                                <Check class="size-4" stroke-width={2.5} />
+                            </span>
+                        </span>
+                        <span
+                            class="grid-overlap max-sm:hidden"
+                            aria-hidden="true"
+                        >
+                            <span data-copy-idle>copy link</span>
+                            <span
+                                data-copy-done
+                                class="text-blue-400 opacity-0"
+                            >
+                                copied
+                            </span>
+                        </span>
+                    </button>
+                </div>
+                <div
+                    data-zoom-dock
+                    class="rs-dock pointer-events-auto flex h-13 items-center rounded-full px-1.5 text-sm"
+                    role="group"
+                    aria-label="Zoom"
+                >
+                    <button
+                        type="button"
+                        data-zoom-out
+                        disabled
+                        aria-label="Zoom out"
+                        class="rs-btn rs-dim flex h-full items-center px-2.5"
+                    >
+                        <Minus class="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        data-zoom-reset
+                        aria-label="Reset zoom to 100%"
+                        class="rs-btn rs-dim rs-zoom-readout h-full min-w-11 text-xs tabular-nums"
+                    >
+                        100%
+                    </button>
+                    <button
+                        type="button"
+                        data-zoom-in
+                        aria-label="Zoom in"
+                        class="rs-btn rs-dim flex h-full items-center px-2.5"
+                    >
+                        <Plus class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+</Layout>
+
+<style>
+    /* Dim behind the navbar (the site's 35%), like every page's header. */
+    .rs-dots {
+        mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.35), black 12rem);
+    }
+
+    /* The stage runs the full screen, up behind the navbar, and is a size
+       container, so the sheet's 100% width can fit both its width and its
+       height (cq units resolve where --sheet-w is used, against this box).
+       The dock row shares it. --nav-h keeps the sheet clear of the bar at rest. */
+    .rs-main {
+        container-type: size;
+        --nav-h: 4.5rem;
+        /* The site's 16px phone gutter, for the sheet and the dock alike. */
+        --pad-x: 1rem;
+        --gap-t: 0.75rem;
+        --pad-t: calc(var(--nav-h) + var(--gap-t));
+        /* Room for the dock: its offset, its height and a gap. */
+        --pad-b: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+        --sheet-w: min(
+            100cqw - 2 * var(--pad-x),
+            48rem,
+            (100cqh - var(--pad-t) - var(--pad-b)) * 595 / 842
+        );
+    }
+
+    @media (width >= 40rem) {
+        .rs-main {
+            --pad-x: 1.25rem;
+            --gap-t: 1.25rem;
+            --pad-t: calc(var(--nav-h) + var(--gap-t));
+        }
+    }
+
+    @media (width >= 48rem) {
+        .rs-main {
+            --nav-h: 5rem;
+            --pad-x: 2rem;
+            --gap-t: 1.5rem;
+            --pad-t: calc(var(--nav-h) + var(--gap-t));
+            --pad-b: 7rem;
+        }
+    }
+
+    /* The page itself is locked (Layout's fullscreen). Pinch belongs to the
+       sheet (see the script) and the stage pans only while zoomed in:
+       touch-action stops at the nearest scroll container, so the stage's
+       own value wins inside it. */
+    .rs-scroll {
+        padding: var(--pad-t) var(--pad-x) var(--pad-b);
+        /* A zoomed sheet scrolls up under the logo and fades out there,
+           the way the dots dim behind the bar. */
+        /* Hidden behind the bar, then faded in over the gap below it, which
+           is exactly where the resting sheet starts. */
+        mask-image: linear-gradient(
+            to bottom,
+            transparent var(--nav-h),
+            rgb(0 0 0 / 0.15) calc(var(--nav-h) + var(--gap-t) * 0.25),
+            rgb(0 0 0 / 0.5) calc(var(--nav-h) + var(--gap-t) * 0.5),
+            rgb(0 0 0 / 0.85) calc(var(--nav-h) + var(--gap-t) * 0.75),
+            black calc(var(--nav-h) + var(--gap-t))
+        );
+        overscroll-behavior: none;
+        touch-action: none;
+    }
+
+    [data-resume][data-zoomed] .rs-scroll {
+        touch-action: pan-x pan-y;
+    }
+
+    .rs-sheet {
+        width: calc(var(--sheet-w) * var(--zoom, 1));
+        animation: rs-fade-in 300ms ease-out both;
+    }
+
+    @keyframes rs-fade-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    .rs-dock-row {
+        width: var(--sheet-w);
+    }
+
+    /* Drawer.astro's frosted "more" pill. Hidden until the print is nearly
+       done, then it rises. */
+    .rs-dock {
+        background: rgb(18 18 18 / 0.86);
+        -webkit-backdrop-filter: blur(20px) saturate(1.3);
+        backdrop-filter: blur(20px) saturate(1.3);
+        box-shadow:
+            inset 0 0 0 1px rgb(255 255 255 / 0.14),
+            0 0 0 1px rgb(0 0 0 / 0.45),
+            0 10px 28px rgb(0 0 0 / 0.55);
+        opacity: 0;
+        translate: 0 calc(100% + 2rem);
+        transition:
+            opacity 300ms ease-out,
+            translate 600ms var(--ease-out-strong);
+    }
+
+    [data-resume][data-ready] .rs-dock {
+        opacity: 1;
+        translate: 0 0;
+        transition-delay: 900ms;
+    }
+
+    .rs-sep {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: rgb(255 255 255 / 0.25);
+    }
+
+    .rs-btn {
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        outline: none;
+        transition:
+            scale 150ms ease-out,
+            color 150ms ease-out,
+            opacity 150ms ease-out;
+    }
+
+    .rs-btn:active:not(:disabled) {
+        scale: 0.96;
+    }
+
+    .rs-btn:focus-visible {
+        outline: 2px solid var(--color-blue-400);
+        outline-offset: 3px;
+        border-radius: var(--radius-xs);
+    }
+
+    /* Secondary controls sit at 50% white, white on hover. */
+    .rs-dim {
+        color: rgb(255 255 255 / 0.5);
+    }
+
+    .rs-dim:disabled {
+        cursor: default;
+        opacity: 0.35;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .rs-dim:hover:not(:disabled) {
+            color: white;
+        }
+    }
+
+    [data-resume][data-zoomed] .rs-zoom-readout {
+        color: var(--color-blue-400);
+    }
+
+    [data-copy] [data-copy-idle],
+    [data-copy] [data-copy-done] {
+        transition: opacity 150ms ease-out;
+    }
+
+    [data-copy][data-done] [data-copy-idle] {
+        opacity: 0;
+    }
+
+    [data-copy][data-done] [data-copy-done] {
+        opacity: 1;
+    }
+
+    /* Print: each page is a placeholder under a paper layer. Once drawn,
+       the paper prints top to bottom behind a blue head. The pages are built
+       by the script, so these rules reach them with :global. */
+    [data-resume] :global(.rs-ph) {
+        position: absolute;
+        inset: 0;
+        border-radius: 2px;
+        background: rgb(255 255 255 / 0.05);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    }
+
+    [data-resume] :global(.rs-paper) {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #fff;
+        box-shadow: 0 20px 60px rgb(0 0 0 / 0.55);
+        clip-path: inset(0 0 100% 0);
+    }
+
+    [data-resume] :global(.rs-page[data-drawn] .rs-paper) {
+        clip-path: inset(0);
+        transition: clip-path 1100ms cubic-bezier(0.45, 0, 0.2, 1);
+    }
+
+    [data-resume] :global(.rs-page::after) {
+        content: "";
+        position: absolute;
+        inset-inline: -6px;
+        top: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--color-blue-400);
+        box-shadow: 0 0 12px var(--color-blue-400);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    [data-resume] :global(.rs-page[data-drawn]::after) {
+        animation: rs-print-head 1100ms cubic-bezier(0.45, 0, 0.2, 1) both;
+    }
+
+    @keyframes rs-print-head {
+        0% {
+            top: 0;
+            opacity: 1;
+        }
+        90% {
+            opacity: 1;
+        }
+        100% {
+            top: 100%;
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rs-sheet {
+            animation: none;
+        }
+        .rs-btn,
+        [data-copy] [data-copy-idle],
+        [data-copy] [data-copy-done],
+        .rs-dock,
+        [data-resume][data-ready] .rs-dock,
+        [data-resume] :global(.rs-page[data-drawn] .rs-paper) {
+            transition: none;
+        }
+        [data-resume] :global(.rs-page[data-drawn]::after) {
+            animation: none;
+        }
+    }
+</style>
+
+<script>
+    import { onPageLoad } from "@utils/pageLifecycle"
+    import workerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"
+
+    type PostHog = { capture: (event: string, props?: object) => void }
+    const track = (event: string, props?: object) =>
+        (window as unknown as { posthog?: PostHog }).posthog?.capture(
+            event,
+            props,
+        )
+
+    // Zoom is continuous (pinch); the buttons step through ZOOM_STEPS.
+    const ZOOM_STEPS = [1, 1.5, 2, 3]
+    const MAX_ZOOM = 3
+    const DOUBLE_TAP_ZOOM = 2
+    const MIN_RENDER_PX = 1800
+    // ~3200 x 4530 for A4 stays under iOS Safari's 16.7M-pixel canvas cap.
+    const MAX_RENDER_PX = 3200
+
+    const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, z))
+
+    // The Clipboard API needs HTTPS and is missing in some in-app browsers
+    // (and on the dev server over the LAN), so fall back to a textarea.
+    async function copyText(text: string): Promise<boolean> {
+        try {
+            await navigator.clipboard.writeText(text)
+            return true
+        } catch {
+            // Fall through.
+        }
+        const area = document.createElement("textarea")
+        area.value = text
+        area.readOnly = true
+        Object.assign(area.style, {
+            position: "fixed",
+            top: "0",
+            left: "-9999px",
+            opacity: "0",
+            fontSize: "16px",
+        })
+        document.body.append(area)
+        try {
+            area.focus({ preventScroll: true })
+            area.select()
+            area.setSelectionRange(0, text.length)
+            return document.execCommand("copy")
+        } catch {
+            return false
+        } finally {
+            area.remove()
+        }
+    }
+
+    // Runs on each visit; the signal drops every listener, frame and timer
+    // when the router swaps the page, so the zoom hijacks never outlive it.
+    onPageLoad(signal => {
+        const root = document.querySelector<HTMLElement>("[data-resume]")
+        if (!root) return
+        const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+            root.querySelector<T>(selector)!
+        const stage = find("[data-stage]")
+        const sheet = find("[data-sheet]")
+        const fallback = find("[data-fallback]")
+        const zoomDock = find("[data-zoom-dock]")
+        const zoomOut = find<HTMLButtonElement>("[data-zoom-out]")
+        const zoomReset = find<HTMLButtonElement>("[data-zoom-reset]")
+        const zoomIn = find<HTMLButtonElement>("[data-zoom-in]")
+        const copyBtn = find<HTMLButtonElement>("[data-copy]")
+
+        let frame = 0
+        let copyReset = 0
+        signal.addEventListener("abort", () => {
+            cancelAnimationFrame(frame)
+            clearTimeout(copyReset)
+        })
+
+        // ---- Zoom ----
+
+        let zoom = 1
+
+        // Where a screen point sits on the sheet, as a fraction of its box.
+        const ratioAt = (x: number, y: number) => {
+            const box = sheet.getBoundingClientRect()
+            return {
+                rx: box.width ? (x - box.left) / box.width : 0.5,
+                ry: box.height ? (y - box.top) / box.height : 0.5,
+            }
+        }
+
+        type Focus = { x: number; y: number; rx: number; ry: number }
+
+        // With a focus, the spot (rx, ry) of the sheet ends up under the
+        // screen point (x, y): it stays put while zooming, and follows the
+        // fingers' midpoint at the end of a pinch.
+        const setZoom = (next: number, focus?: Focus) => {
+            zoom = clampZoom(next)
+            sheet.style.setProperty("--zoom", String(zoom))
+
+            const zoomed = zoom > 1.001
+            zoomReset.textContent = `${Math.round(zoom * 100)}%`
+            root.toggleAttribute("data-zoomed", zoomed)
+            zoomOut.disabled = !zoomed
+            zoomIn.disabled = zoom >= MAX_ZOOM - 0.001
+
+            if (focus) {
+                const box = sheet.getBoundingClientRect()
+                stage.scrollLeft += box.left + focus.rx * box.width - focus.x
+                stage.scrollTop += box.top + focus.ry * box.height - focus.y
+            } else if (!zoomed) {
+                stage.scrollLeft = 0
+                stage.scrollTop = 0
+            }
+        }
+
+        const zoomAround = (next: number, x: number, y: number) =>
+            setZoom(next, { x, y, ...ratioAt(x, y) })
+
+        // FLIP: apply the zoom for real, then play the sheet from where it
+        // was on screen to where it landed. Taps, buttons and the end of a
+        // pinch glide; trackpad zoom stays direct. A glide that's
+        // interrupted by another one retargets from wherever it was.
+        const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)")
+        let zoomAnim: Animation | null = null
+        const glide = (apply: () => void) => {
+            const before = sheet.getBoundingClientRect()
+            zoomAnim?.cancel()
+            zoomAnim = null
+            apply()
+            const after = sheet.getBoundingClientRect()
+            if (reduceMotion.matches || !after.width) return
+            const k = before.width / after.width
+            const tx = before.left - after.left
+            const ty = before.top - after.top
+            if (Math.abs(k - 1) < 0.002 && Math.hypot(tx, ty) < 1) return
+            sheet.style.transformOrigin = "0 0"
+            zoomAnim = sheet.animate(
+                [
+                    { transform: `translate(${tx}px, ${ty}px) scale(${k})` },
+                    { transform: "none" },
+                ],
+                { duration: 380, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+            )
+        }
+        const glideAround = (next: number, x: number, y: number) =>
+            glide(() => zoomAround(next, x, y))
+
+        // Direct (trackpad) zoom measures the sheet, so it first jumps any
+        // running glide to its end.
+        const settle = () => {
+            zoomAnim?.finish()
+            zoomAnim = null
+        }
+
+        // Trackpad events fire faster than frames and each one reads layout;
+        // apply only the latest, once per frame.
+        let pending: (() => void) | null = null
+        const onFrame = (fn: () => void) => {
+            pending = fn
+            frame ||= requestAnimationFrame(() => {
+                frame = 0
+                pending?.()
+                pending = null
+            })
+        }
+
+        const zoomFromCentre = (next: number) =>
+            glideAround(next, innerWidth / 2, innerHeight / 2)
+        zoomOut.addEventListener("click", () =>
+            zoomFromCentre(
+                ZOOM_STEPS.findLast(step => step < zoom - 0.01) ?? 1,
+            ),
+        )
+        zoomIn.addEventListener("click", () =>
+            zoomFromCentre(
+                ZOOM_STEPS.find(step => step > zoom + 0.01) ?? MAX_ZOOM,
+            ),
+        )
+        zoomReset.addEventListener("click", () => glide(() => setZoom(1)))
+
+        // Cmd/Ctrl + − 0 zoom the sheet instead of the page.
+        window.addEventListener(
+            "keydown",
+            event => {
+                if (!(event.metaKey || event.ctrlKey) || event.altKey) return
+                const button =
+                    event.key === "=" || event.key === "+"
+                        ? zoomIn
+                        : event.key === "-" || event.key === "_"
+                          ? zoomOut
+                          : event.key === "0"
+                            ? zoomReset
+                            : null
+                if (!button) return
+                event.preventDefault()
+                button.click()
+            },
+            { signal },
+        )
+
+        // ---- Double-tap: 100% <-> 200% around the tapped spot ----
+
+        let tapStart: { id: number; x: number; y: number; t: number } | null =
+            null
+        let lastTap: { x: number; y: number; t: number } | null = null
+
+        sheet.addEventListener("pointerdown", event => {
+            if (event.pointerType === "mouse") return
+            // A second finger or a link isn't the start of a tap
+            if (
+                !event.isPrimary ||
+                (event.target instanceof Element && event.target.closest("a"))
+            ) {
+                tapStart = lastTap = null
+                return
+            }
+            tapStart = {
+                id: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                t: performance.now(),
+            }
+        })
+        sheet.addEventListener("pointercancel", () => {
+            tapStart = null
+        })
+        sheet.addEventListener("pointerup", event => {
+            const start = tapStart
+            tapStart = null
+            if (!start || start.id !== event.pointerId) return
+
+            const now = performance.now()
+            const { clientX: x, clientY: y } = event
+            if (Math.hypot(x - start.x, y - start.y) >= 12) return
+            if (now - start.t >= 260) return
+
+            if (
+                lastTap &&
+                now - lastTap.t < 300 &&
+                Math.hypot(x - lastTap.x, y - lastTap.y) < 36
+            ) {
+                lastTap = null
+                glideAround(zoom > 1.001 ? 1 : DOUBLE_TAP_ZOOM, x, y)
+                return
+            }
+            lastTap = { x, y, t: now }
+        })
+
+        // ---- Pinch on a phone ----
+        // While the fingers are down the sheet only gets a GPU transform (no
+        // layout, no scroll writes, nothing to fight iOS over); the real zoom
+        // and scroll are applied once, on release, with a glide. The page's
+        // touch-action stops the browser's own pinch; preventDefault stops
+        // two-finger scrolling.
+
+        type Pinch = {
+            d0: number
+            z0: number
+            left: number
+            top: number
+            // The fingers' first midpoint, from the sheet's corner
+            ox: number
+            oy: number
+            rx: number
+            ry: number
+            z: number
+            m: { x: number; y: number }
+        }
+        let pinch: Pinch | null = null
+        const midpoint = (t: TouchList) => ({
+            x: (t[0].clientX + t[1].clientX) / 2,
+            y: (t[0].clientY + t[1].clientY) / 2,
+        })
+        const spread = (t: TouchList) =>
+            Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+
+        document.addEventListener(
+            "touchstart",
+            event => {
+                if (event.touches.length !== 2) return
+                if (event.cancelable) event.preventDefault()
+                settle()
+                tapStart = lastTap = null
+                const m = midpoint(event.touches)
+                const box = sheet.getBoundingClientRect()
+                const ox = m.x - box.left
+                const oy = m.y - box.top
+                pinch = {
+                    d0: spread(event.touches) || 1,
+                    z0: zoom,
+                    left: box.left,
+                    top: box.top,
+                    ox,
+                    oy,
+                    rx: box.width ? ox / box.width : 0.5,
+                    ry: box.height ? oy / box.height : 0.5,
+                    z: zoom,
+                    m,
+                }
+                sheet.style.transformOrigin = "0 0"
+                sheet.style.willChange = "transform"
+            },
+            { passive: false, signal },
+        )
+        document.addEventListener(
+            "touchmove",
+            event => {
+                if (!pinch || event.touches.length !== 2) return
+                if (event.cancelable) event.preventDefault()
+                const p = pinch
+                p.z = clampZoom((p.z0 * spread(event.touches)) / p.d0)
+                p.m = midpoint(event.touches)
+                // Keep the sheet point first under the fingers under them now
+                const s = p.z / p.z0
+                const tx = p.m.x - p.left - s * p.ox
+                const ty = p.m.y - p.top - s * p.oy
+                sheet.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${s})`
+                zoomReset.textContent = `${Math.round(p.z * 100)}%`
+            },
+            { passive: false, signal },
+        )
+        const endPinch = (event: TouchEvent) => {
+            if (!pinch || event.touches.length >= 2) return
+            const { z, m, rx, ry } = pinch
+            pinch = null
+            // Glide from the last pinch frame: this also smooths the settle
+            // when an edge stops the scroll short
+            glide(() => {
+                sheet.style.transform = ""
+                sheet.style.willChange = ""
+                setZoom(z, { ...m, rx, ry })
+            })
+        }
+        document.addEventListener("touchend", endPinch, { signal })
+        document.addEventListener("touchcancel", endPinch, { signal })
+
+        // ---- Trackpad pinch ----
+
+        // Chrome, Edge and Firefox send it as ctrl+wheel (as does ctrl+scroll
+        // on a mouse). Scales between frames add up.
+        let wheelScale = 1
+        window.addEventListener(
+            "wheel",
+            event => {
+                if (!event.ctrlKey) return
+                event.preventDefault()
+                const delta = Math.max(-25, Math.min(25, event.deltaY))
+                wheelScale *= Math.exp(-delta * 0.01)
+                const { clientX: x, clientY: y } = event
+                onFrame(() => {
+                    settle()
+                    zoomAround(zoom * wheelScale, x, y)
+                    wheelScale = 1
+                })
+            },
+            { passive: false, signal },
+        )
+
+        // Safari on a Mac sends gesture events. Touch screens (iPhone, iPad)
+        // send them too, alongside the touch pinch above, so there they're
+        // only blocked, never acted on.
+        type GestureEvent = UIEvent & {
+            scale: number
+            clientX: number
+            clientY: number
+        }
+        const touchScreen = navigator.maxTouchPoints > 0
+        let gestureZ0: number | null = null
+        document.addEventListener(
+            "gesturestart",
+            event => {
+                event.preventDefault()
+                gestureZ0 = touchScreen ? null : zoom
+            },
+            { signal },
+        )
+        document.addEventListener(
+            "gesturechange",
+            event => {
+                event.preventDefault()
+                if (gestureZ0 === null) return
+                const { scale, clientX, clientY } = event as GestureEvent
+                const z0 = gestureZ0
+                onFrame(() => {
+                    settle()
+                    zoomAround(z0 * scale, clientX, clientY)
+                })
+            },
+            { signal },
+        )
+        document.addEventListener(
+            "gestureend",
+            event => {
+                event.preventDefault()
+                gestureZ0 = null
+            },
+            { signal },
+        )
+
+        // ---- Copy, download, analytics ----
+
+        // Copy shares the page URL, not the raw file.
+        copyBtn.addEventListener("click", async () => {
+            if (!(await copyText(`${location.origin}/resume`))) return
+            if (signal.aborted) return
+            track("resume_link_copied")
+            copyBtn.dataset.done = ""
+            copyBtn.setAttribute("aria-label", "Link copied")
+            clearTimeout(copyReset)
+            copyReset = window.setTimeout(() => {
+                delete copyBtn.dataset.done
+                copyBtn.setAttribute("aria-label", "Copy resume link")
+            }, 1800)
+        })
+
+        for (const download of root.querySelectorAll("[data-download]")) {
+            download.addEventListener("click", () => track("resume_downloaded"))
+        }
+        find("[data-open-raw]").addEventListener("click", () =>
+            track("resume_pdf_opened"),
+        )
+
+        // ---- The PDF ----
+
+        const showFallback = (error: unknown) => {
+            if (signal.aborted) return
+            console.error(error)
+            sheet.hidden = true
+            zoomDock.hidden = true
+            fallback.hidden = false
+            root.dataset.ready = ""
+        }
+
+        void draw(root, sheet, signal, showFallback).catch(showFallback)
+    })
+
+    async function draw(
+        root: HTMLElement,
+        sheet: HTMLElement,
+        signal: AbortSignal,
+        onError: (error: unknown) => void,
+    ) {
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
+        if (signal.aborted) return
+        pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
+        const task = pdfjs.getDocument({ url: "/resume.pdf" })
+        signal.addEventListener("abort", () => void task.destroy())
+        const doc = await task.promise
+
+        const slots = await Promise.all(
+            Array.from({ length: doc.numPages }, async (_, i) => {
+                const page = await doc.getPage(i + 1)
+                const base = page.getViewport({ scale: 1 })
+                const wrap = document.createElement("div")
+                wrap.className = "rs-page relative w-full"
+                wrap.style.aspectRatio = `${base.width} / ${base.height}`
+                const ph = document.createElement("div")
+                ph.className = "rs-ph"
+                const paper = document.createElement("div")
+                paper.className = "rs-paper"
+                const canvas = document.createElement("canvas")
+                canvas.className = "block size-full"
+                paper.append(canvas)
+                wrap.append(ph, paper)
+
+                // PDF link annotations become real anchors over the canvas.
+                const links = (await page.getAnnotations()).filter(
+                    (a: { subtype: string; url?: string }) =>
+                        a.subtype === "Link" && a.url,
+                )
+                for (const link of links) {
+                    const [rx1, ry1, rx2, ry2] = link.rect
+                    const [x1, y1] = base.convertToViewportPoint(rx1, ry1)
+                    const [x2, y2] = base.convertToViewportPoint(rx2, ry2)
+                    const a = document.createElement("a")
+                    a.href = link.url
+                    a.target = "_blank"
+                    a.rel = "noopener"
+                    a.className =
+                        "absolute rounded-xs outline-none hover:bg-blue-400/15 focus-visible:bg-blue-400/15"
+                    Object.assign(a.style, {
+                        left: `${(Math.min(x1, x2) / base.width) * 100}%`,
+                        top: `${(Math.min(y1, y2) / base.height) * 100}%`,
+                        width: `${(Math.abs(x2 - x1) / base.width) * 100}%`,
+                        height: `${(Math.abs(y2 - y1) / base.height) * 100}%`,
+                    })
+                    a.setAttribute("aria-label", link.url)
+                    a.addEventListener("click", () =>
+                        track("resume_link_opened", { url: link.url }),
+                    )
+                    paper.append(a)
+                }
+                return {
+                    page,
+                    base,
+                    wrap,
+                    canvas,
+                    task: null as null | { cancel(): void },
+                    renderedPx: 0,
+                }
+            }),
+        )
+        if (signal.aborted) return
+        sheet.replaceChildren(...slots.map(s => s.wrap))
+
+        // Render at >= MIN_RENDER_PX so zooming starts sharp, upgrading up to
+        // MAX_RENDER_PX as the sheet grows.
+        const render = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 3)
+            for (const slot of slots) {
+                const width = slot.wrap.clientWidth
+                if (!width) continue
+                const targetPx = Math.min(
+                    Math.max(Math.round(width * dpr), MIN_RENDER_PX),
+                    MAX_RENDER_PX,
+                )
+                if (targetPx <= slot.renderedPx) continue
+
+                slot.renderedPx = targetPx
+                slot.task?.cancel()
+                const viewport = slot.page.getViewport({
+                    scale: targetPx / slot.base.width,
+                })
+                // Draw offscreen, then swap, so a resize/zoom never blanks the page.
+                const next = document.createElement("canvas")
+                next.className = slot.canvas.className
+                next.width = Math.floor(viewport.width)
+                next.height = Math.floor(viewport.height)
+                const renderTask = slot.page.render({ canvas: next, viewport })
+                slot.task = renderTask
+                renderTask.promise.then(
+                    () => {
+                        if (signal.aborted) return
+                        slot.canvas.replaceWith(next)
+                        slot.canvas = next
+                        if ("drawn" in slot.wrap.dataset) return
+                        // One frame at the clipped state, so the print plays
+                        requestAnimationFrame(() => {
+                            slot.wrap.dataset.drawn = ""
+                            root.dataset.ready = ""
+                        })
+                    },
+                    err => {
+                        if (
+                            signal.aborted ||
+                            (err instanceof Error &&
+                                err.name === "RenderingCancelledException")
+                        ) {
+                            return
+                        }
+                        onError(err)
+                    },
+                )
+            }
+        }
+        render()
+
+        let timer = 0
+        const observer = new ResizeObserver(() => {
+            clearTimeout(timer)
+            timer = window.setTimeout(render, 150)
+        })
+        observer.observe(sheet)
+        signal.addEventListener("abort", () => {
+            observer.disconnect()
+            clearTimeout(timer)
+        })
+    }
+</script>

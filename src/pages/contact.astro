@@ -9,8 +9,7 @@ import { FileText } from "@lucide/astro"
 import { Image } from "astro:assets"
 
 const EMAIL = "contact@tnitish.com"
-// TODO: real resume link once it exists.
-const RESUME = "#resume"
+const RESUME = "/resume"
 const links = [
     { label: "techsupportz", alt: "GitHub", icon: githubIcon, href: "https://github.tnitish.com/" },
     { label: "Nitish Thiyagarajan", alt: "LinkedIn", icon: linkedInIcon, href: "https://linkedin.tnitish.com/" },
@@ -81,7 +80,7 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
                         </li>
                     ))}
                     <li>
-                        <a href={RESUME} target="_blank" rel="noopener" class={row}>
+                        <a href={RESUME} class={row}>
                             <Highlight class="flex items-center gap-3.5">
                                 <FileText class="size-6 xs:size-7" stroke-width={2.25} aria-hidden="true" />
                                 <span>resume</span>

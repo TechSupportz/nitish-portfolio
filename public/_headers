@@ -1,3 +1,7 @@
 # Content-hashed build assets (JS, CSS, images, fonts) never change in place.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Open the resume in the browser's viewer, with a proper name if saved.
+/resume.pdf
+  Content-Disposition: inline; filename="Nitish_Thiyagarajan_Resume.pdf"
