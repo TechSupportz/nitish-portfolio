@@ -1,6 +1,7 @@
 ---
 import githubIcon from "@assets/github.svg"
 import linkedInIcon from "@assets/linkedIn.svg"
+import resumeIcon from "@assets/resume.svg"
 import DotMatrix from "@components/DotMatrix.astro"
 import IconButton from "@components/IconButton.astro"
 import { profileRoles } from "@content/profileRoles"
@@ -85,6 +86,15 @@ const scrollItemClass =
                             <img
                                 src={linkedInIcon.src}
                                 alt="LinkedIn Icon"
+                                loading={"eager"}
+                                width={64}
+                                height={64}
+                            />
+                        </IconButton>
+                        <IconButton href="/resume">
+                            <img
+                                src={resumeIcon.src}
+                                alt="Resume Icon"
                                 loading={"eager"}
                                 width={64}
                                 height={64}
