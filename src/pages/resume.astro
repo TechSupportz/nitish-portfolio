@@ -388,20 +388,28 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
         pointer-events: none;
     }
 
+    /* The head runs the page, then rests on the bottom edge and fades out
+       there, so it doesn't vanish mid-stride. */
     [data-resume] :global(.rs-page[data-drawn]::after) {
-        animation: rs-print-head 1100ms cubic-bezier(0.45, 0, 0.2, 1) both;
+        animation:
+            rs-print-head 1100ms cubic-bezier(0.45, 0, 0.2, 1) both,
+            rs-print-head-out 500ms ease-out 1000ms both;
     }
 
     @keyframes rs-print-head {
-        0% {
+        from {
             top: 0;
-            opacity: 1;
         }
-        90% {
-            opacity: 1;
-        }
-        100% {
+        to {
             top: 100%;
+        }
+    }
+
+    @keyframes rs-print-head-out {
+        from {
+            opacity: 1;
+        }
+        to {
             opacity: 0;
         }
     }
