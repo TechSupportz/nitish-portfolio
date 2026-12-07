@@ -1,13 +1,5 @@
-<div align="center">
+# [tnitish.com](https://tnitish.com)
 
-# nitish.
-
-My portfolio. It's where I put the things I've built, a bit about me, and how to reach me.
-
-**[tnitish.com](https://tnitish.com)**
-
-<br>
+Personal portfolio built with [Astro](https://astro.build) and [Tailwind CSS](https://tailwindcss.com), deployed on Cloudflare Workers.
 
 ![tnitish.com on a MacBook and iPhone](.github/assets/preview.png)
-
-</div>
