@@ -7,7 +7,10 @@ import ProjectIcon from "./ProjectIcon.astro"
 import type { TListedProject } from "@src/types/ProjectContentType"
 import { Image } from "astro:assets"
 
-type Props = TListedProject
+type Props = TListedProject & {
+    eager?: boolean
+    priority?: boolean
+}
 
 const {
     id,
@@ -19,6 +22,8 @@ const {
     imageUrl,
     icons,
     url,
+    eager = false,
+    priority = false,
 } = Astro.props
 
 // Titles that already end in punctuation don't get a second full stop.
@@ -56,11 +61,17 @@ const L_DOTS = [
                 </span>
             ))}
         </span>
-        <div class="overflow-hidden rounded-md">
+        <div
+            data-img-frame
+            class="img-frame relative aspect-[3/2] overflow-hidden rounded-md"
+        >
+            <span class="img-skeleton" aria-hidden="true"></span>
             <Image
-                class="card-img w-full"
+                class="card-img relative block size-full object-cover"
                 src={imageUrl}
                 alt={`${title} preview`}
+                loading={eager ? "eager" : "lazy"}
+                fetchpriority={priority ? "high" : undefined}
                 width={1200}
                 height={800}
                 widths={[300, 450, 600, 800, 900, 1200]}
