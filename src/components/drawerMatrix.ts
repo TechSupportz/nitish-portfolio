@@ -68,12 +68,6 @@ const TEXT_LAG_MS = 70
 const CLOSE_MS = 420
 const TEXT_LEAD_MS = 30
 
-// Overrides for one close, for prototyping: duration and bezier points.
-export type CloseStyle = {
-    ms?: number
-    ease?: Points
-}
-
 // Ring shape, in rows: a short fade-in ahead of the front, a longer tail
 // behind it. Brightness and size are continuous, so dots glide between
 // rows instead of stepping.
@@ -399,18 +393,11 @@ export const mountDrawerMatrix = (
             ctx?.clearRect(0, 0, width, height)
             play(x, y, false, OPEN_MS, openEase(), from)
         },
-        close(x: number, y: number, style: CloseStyle = {}) {
+        close(x: number, y: number) {
             const from = current()
             stop()
             if (!ctx || !laidOut || reduced.matches) return
-            play(
-                x,
-                y,
-                true,
-                style.ms ?? CLOSE_MS,
-                curve(style.ease ?? closeCurve()),
-                from,
-            )
+            play(x, y, true, CLOSE_MS, curve(closeCurve()), from)
         },
         // ms from now until the opening ring reaches (x, y), plus a beat so
         // text rises out of its tail. 0 with no ring.

@@ -310,10 +310,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
 </style>
 
 <script>
-    import {
-        type CloseStyle,
-        mountDrawerMatrix,
-    } from "@components/drawerMatrix"
+    import { mountDrawerMatrix } from "@components/drawerMatrix"
     import { isDrawerOpen } from "@store/uiStore"
     import { getNavLinks } from "@utils/navLinks"
 
@@ -395,22 +392,6 @@ const X_DOTS = [0, 2, 4, 6, 8]
         }
     }
 
-    // Close overrides, for the closing prototype: data-close-ms,
-    // data-close-ease ("x1,y1,x2,y2") and data-close-ring="off" on #drawer.
-    // Production sets none.
-    const closeStyle = (): CloseStyle => {
-        const ease = drawer?.dataset.closeEase?.split(",").map(Number)
-        return {
-            ms: drawer?.dataset.closeMs
-                ? Number(drawer.dataset.closeMs)
-                : undefined,
-            ease:
-                ease?.length === 4
-                    ? (ease as [number, number, number, number])
-                    : undefined,
-        }
-    }
-
     isDrawerOpen.subscribe(isOpen => {
         if (matrix) {
             // The ring grows out of the pill and lands back in it.
@@ -423,9 +404,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
                 matrix.open(x, y)
                 timeLines("--wave-delay", matrix.arrival)
             } else {
-                if (drawer?.dataset.closeRing !== "off") {
-                    matrix.close(x, y, closeStyle())
-                }
+                matrix.close(x, y)
                 timeLines("--wave-out", matrix.departure)
                 drawer?.style.setProperty(
                     "--frost-out",

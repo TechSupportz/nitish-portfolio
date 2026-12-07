@@ -68,13 +68,3 @@ in their labels.
 
 - Code is the source of truth for **what** the site does; ADRs only record **why** and **considered/dropped options**.
 - If code diverges from an ADR, write a new ADR (moving the abandoned approach under `Considered Options`) and delete the old one.
-
-## Prototypes
-
-Design explorations live in `src/pages/prototypes/` as variant pages built on
-`_Shell.astro` and `_Picker.astro`.
-
-- After adding a new prototype file, restart `pnpm dev`; until then Tailwind
-  skips its classes and the layout looks broken.
-- `_Picker` can fire the first `proto:mount` before the page's module script
-  runs. A page's init also runs once on load when `#stage` already has content.

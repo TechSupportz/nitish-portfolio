@@ -15,7 +15,6 @@ type Props = {
     noSelect?: boolean
     // Stops the phone rubber-band bounce on pages that shouldn't scroll.
     noOverscroll?: boolean
-    center?: boolean
     // One screen tall and locked: the slot fills what's left under the
     // navbar, the page never scrolls, drags or bounces, and the browser's
     // own zoom is off because the page handles pinch itself (Resume).
@@ -24,7 +23,6 @@ type Props = {
 
 const {
     title,
-    center,
     headerTitle,
     disableScroll,
     noSelect,
@@ -128,7 +126,7 @@ const viewport = fullscreen
         <div class="fixed top-0 z-20 w-full">
             <!-- Always transparent: the dot grid runs up behind it (Header's
                  backdrop on subpages, the page's own grid elsewhere). -->
-            <Navbar transparent />
+            <Navbar />
             {headerTitle && <Header title={headerTitle} />}
         </div>
         <div
@@ -137,10 +135,8 @@ const viewport = fullscreen
                     ? "flex h-svh flex-col overflow-hidden"
                     : "m-auto h-full max-w-screen-2xl",
                 !fullscreen && {
-                    "pt-18": !center && !headerTitle,
+                    "pt-18": !headerTitle,
                     "mt-50 xs:mt-54 md:mt-66": !!headerTitle,
-                    "flex flex-col items-center justify-center": center,
-                    "pt-32 xs:pt-36 md:pt-48": center && !!headerTitle,
                 },
             ]}
         >
