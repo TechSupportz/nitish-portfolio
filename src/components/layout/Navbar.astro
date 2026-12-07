@@ -3,26 +3,11 @@ import Logo from "@components/Logo.astro"
 import { getNavLinks } from "@utils/navLinks"
 import Highlight from "@components/Highlight.astro"
 
-type Props = {
-    transparent?: boolean
-}
-
-const { transparent = false } = Astro.props
 const navLinks = getNavLinks(Astro.url.pathname)
 ---
 
-<nav
-    class:list={[
-        "navbar z-20 w-full font-display",
-        !transparent && "bg-charcoal shadow-charcoal",
-    ]}
->
-    <div
-        class:list={[
-            "m-auto flex h-full max-w-[1600px] items-center justify-between px-4 py-3 md:px-8",
-            !transparent && "shadow-2xl",
-        ]}
-    >
+<nav class="navbar z-20 w-full font-display">
+    <div class="m-auto flex h-full max-w-[1600px] items-center justify-between px-4 py-3 md:px-8">
         <a
             href="/"
             class="logo flex size-12 items-center md:size-14"
