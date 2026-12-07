@@ -167,12 +167,6 @@ p {
     }
 }
 
-@keyframes term-blink {
-    50% {
-        opacity: 0;
-    }
-}
-
 /* Initial homepage boot: while the logo lights up in the corner, hold the
    rest of the page back and offset its entrance animations by --home-boot. */
 html[data-home-boot="true"] {
