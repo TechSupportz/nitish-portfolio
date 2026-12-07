@@ -14,9 +14,14 @@ const { mobile = false } = Astro.props
 >
     <span class="ls-dot"></span>
     <span class="ls-cursor"></span>
-    {mobile && (
+    {mobile ? (
         <span class="ls-egg-hint" aria-hidden="true">
             tap to type
+        </span>
+    ) : (
+        <span class="ls-egg-hint" aria-hidden="true">
+            <span data-egg-ghost class="truncate"></span>
+            <kbd class="ls-kbd">tab</kbd>
         </span>
     )}
 </p>

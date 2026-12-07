@@ -17,22 +17,36 @@ const categoryIcons: Record<TProjectCategory, typeof Zap> = {
 <Layout title="projects." headerTitle="projects.">
     <div data-projects class="lg:flex lg:px-12 lg:pt-12 xl:px-16">
         <ProjectsTerminal groups={groups} />
-        <div class="flex w-full motion-preset-focus flex-col gap-12 px-6 pt-12 motion-delay-75 motion-duration-1000 md:px-8 lg:ml-[25vw] lg:w-3/4 lg:gap-16 lg:px-0 lg:pt-0 lg:pb-40 wmax:ml-100">
-            {groups.flatMap(({ category, items }) => {
+        <div
+            data-projects-list
+            class="flex w-full flex-col gap-12 px-6 pt-12 md:px-8 lg:ml-[25vw] lg:w-3/4 lg:gap-16 lg:px-0 lg:pt-0 lg:pb-40 wmax:ml-100"
+        >
+            {groups.map(({ category, items }, groupIndex) => {
                 const Icon = categoryIcons[category]
-                return [
-                    <div
-                        class="-mb-6 flex items-center gap-4 font-code text-sm text-white/50 lg:-mb-8"
-                        aria-hidden="true"
+                return (
+                    <section
+                        data-project-section={category}
+                        class="flex flex-col gap-12 lg:gap-16"
                     >
-                        <span class="flex shrink-0 items-center gap-2">
-                            <Icon class="size-4 text-white/35" />
-                            {category}/
-                        </span>
-                        <span class="dotted-rule flex-1" />
-                    </div>,
-                    ...items.map(project => <ProjectCard {...project} />),
-                ]
+                        <div
+                            class="-mb-6 flex items-center gap-4 font-code text-sm text-white/50 lg:-mb-8"
+                            aria-hidden="true"
+                        >
+                            <span class="flex shrink-0 items-center gap-2">
+                                <Icon class="size-4 text-white/35" />
+                                {category}/
+                            </span>
+                            <span class="dotted-rule flex-1" />
+                        </div>
+                        {items.map((project, itemIndex) => (
+                            <ProjectCard
+                                {...project}
+                                eager={groupIndex === 0 && itemIndex < 2}
+                                priority={groupIndex === 0 && itemIndex === 0}
+                            />
+                        ))}
+                    </section>
+                )
             })}
             <div
                 data-egg-slot
@@ -64,3 +78,104 @@ const categoryIcons: Record<TProjectCategory, typeof Zap> = {
         navigation.watch(terminal.setActive, terminal.isOpen)
     })
 </script>
+
+<style>
+    /* Each section staggers its divider + first 4 cards as one wave. Scoped to
+       no-preference so :nth-child() never outranks reduced-motion. Cards stay
+       visible by default if JS fails or is disabled; on desktop, projectsTerminal
+       adds `data-ls-gated` once initialized so sections wait for their
+       `ls -l <category>` command (`data-section-ready`) while staying reachable
+       on keyboard focus (:focus-within). :global() is needed because direct
+       children include <ProjectCard>. */
+    [data-project-section] {
+        --proj-offset: 0ms;
+    }
+
+    [data-project-section]:first-child {
+        --proj-offset: 85ms;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-project-section] > :global(:nth-child(1)) {
+            animation: proj-fade 680ms var(--ease-out-strong)
+                calc(var(--proj-offset) + 0ms) backwards;
+        }
+
+        [data-project-section] > :global(:nth-child(2)) {
+            animation: proj-rise 820ms var(--ease-out-strong)
+                calc(var(--proj-offset) + 80ms) backwards;
+        }
+
+        [data-project-section] > :global(:nth-child(3)) {
+            animation: proj-rise 820ms var(--ease-out-strong)
+                calc(var(--proj-offset) + 220ms) backwards;
+        }
+
+        [data-project-section] > :global(:nth-child(4)) {
+            animation: proj-rise 820ms var(--ease-out-strong)
+                calc(var(--proj-offset) + 335ms) backwards;
+        }
+
+        [data-project-section] > :global(:nth-child(5)) {
+            animation: proj-rise 820ms var(--ease-out-strong)
+                calc(var(--proj-offset) + 425ms) backwards;
+        }
+
+        [data-project-section] > :global(:nth-child(n + 6)) {
+            animation: proj-fade 680ms var(--ease-out-strong)
+                calc(var(--proj-offset) + 480ms) backwards;
+        }
+    }
+
+    @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+        [data-projects][data-ls-gated] [data-project-section]:first-child {
+            --proj-offset: 0ms;
+        }
+
+        [data-projects][data-ls-gated]
+            [data-project-section]:not([data-section-ready]):not(:focus-within) {
+            pointer-events: none;
+        }
+
+        [data-projects][data-ls-gated]
+            [data-project-section]:not([data-section-ready]):not(:focus-within)
+            > :global(*) {
+            opacity: 0;
+            animation: none !important;
+        }
+
+        /* Hold decoded image dissolves until the card itself is visible. */
+        [data-projects][data-ls-gated]
+            [data-project-section]:not([data-section-ready]):not(:focus-within)
+            :global([data-img-frame] *) {
+            animation: none !important;
+        }
+    }
+
+    @keyframes proj-rise {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    }
+
+    @keyframes proj-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-project-section] > :global(*) {
+            animation: proj-fade 180ms ease-out backwards;
+        }
+    }
+
+    /* Once a card receives keyboard focus, keep its entrance permanently off
+       (for both standard and reduced motion) so it appears immediately and
+       never replays from opacity 0 when tabbing away. */
+    [data-project-section] > :global([data-focused]) {
+        opacity: 1;
+        animation: none !important;
+    }
+</style>

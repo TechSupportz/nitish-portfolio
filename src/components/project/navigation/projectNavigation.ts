@@ -44,11 +44,24 @@ export function createProjectNavigation(
         let maxScroll = 0
         let needsMeasure = true
 
+        // Layout offsetTop ignores CSS transforms (such as card entrance rises),
+        // so cached positions stay accurate from frame 0.
+        const layoutTop = (el: HTMLElement) => {
+            let top = 0
+            for (
+                let node: HTMLElement | null = el;
+                node;
+                node = node.offsetParent as HTMLElement | null
+            ) {
+                top += node.offsetTop
+            }
+            return top
+        }
+
         const measure = () => {
-            const y = scrollY
             const headerBottom = header?.getBoundingClientRect().bottom ?? 200
             line = headerBottom + (innerHeight - headerBottom) * 0.3
-            tops = cards.map(card => card.getBoundingClientRect().top + y)
+            tops = cards.map(layoutTop)
             maxScroll = document.documentElement.scrollHeight - innerHeight
             needsMeasure = false
         }

@@ -33,6 +33,17 @@ const { groups } = Astro.props
             transparent,
             white var(--ls-fade, 0px)
         );
+        animation: ls-fade-in 220ms ease-out backwards;
+    }
+
+    [data-pb-toggle] {
+        animation: ls-fade-in 500ms var(--ease-out-strong) 85ms backwards;
+    }
+
+    @keyframes ls-fade-in {
+        from {
+            opacity: 0;
+        }
     }
 
     /* Command lines: the dot is centred on the text, not on its baseline. */
@@ -57,7 +68,8 @@ const { groups } = Astro.props
     }
 
     [data-on] > .ls-line .ls-dot,
-    .ls-live .ls-dot {
+    .ls-live .ls-dot,
+    .ls-line:has([data-typing]) .ls-dot {
         background: var(--color-blue-400);
     }
 
@@ -69,6 +81,12 @@ const { groups } = Astro.props
         height: 1.1em;
         background: oklch(100% 0 0 / 85%);
         animation: term-blink 1.1s steps(1, end) infinite;
+    }
+
+    @keyframes term-blink {
+        50% {
+            opacity: 0;
+        }
     }
 
     [data-typing] + .ls-cursor {
@@ -139,6 +157,36 @@ const { groups } = Astro.props
         user-select: none;
     }
 
+    [data-ls] .ls-egg-hint {
+        display: inline-flex;
+        min-width: 0;
+        align-items: center;
+        gap: 0.45em;
+        margin-left: 0.3em;
+        color: oklch(100% 0 0 / 32%);
+        opacity: 0;
+        transform: translateX(-4px);
+        transition:
+            opacity 320ms var(--ease-out-strong),
+            transform 320ms var(--ease-out-strong);
+    }
+
+    [data-ls] .ls-kbd {
+        flex: none;
+        padding: 0.05em 0.4em;
+        border: 1px solid oklch(100% 0 0 / 16%);
+        border-radius: 4px;
+        font-family: var(--font-code);
+        font-size: 0.7rem;
+        line-height: 1.35;
+        color: oklch(100% 0 0 / 40%);
+    }
+
+    [data-ls] .ls-prompt[data-hint] .ls-egg-hint {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
     .ls-prompt[data-locked] .ls-egg-hint,
     .ls-prompt[data-done] .ls-egg-hint {
         display: none;
@@ -171,14 +219,24 @@ const { groups } = Astro.props
     }
 
     @media (prefers-reduced-motion: reduce) {
+        .ls-scroll,
+        [data-pb-toggle] {
+            animation: ls-fade-in 180ms ease-out backwards;
+        }
+
         .ls-cursor {
             animation: none;
         }
 
         .ls-dir,
         .ls-row,
-        [data-ls-out] > * {
+        [data-ls] .ls-egg-hint,
+        [data-ls-out][data-in] > * {
             transition: none;
+        }
+
+        [data-ls] .ls-egg-hint {
+            transform: none;
         }
     }
 </style>
