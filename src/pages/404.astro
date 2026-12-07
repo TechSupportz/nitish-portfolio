@@ -1,30 +1,139 @@
 ---
+import Highlight from "@components/Highlight.astro"
 import Layout from "@layouts/Layout.astro"
 import { getNavLinks } from "@utils/navLinks"
-import Highlight from "@components/Highlight.astro"
 
-const navLinks = getNavLinks(Astro.url.pathname)
+const destinations = [
+    { href: "/", label: "home" },
+    ...getNavLinks(Astro.url.pathname),
+]
 ---
 
-<Layout title="404." headerTitle="404." disableScroll>
-    <div class="mt-2 flex flex-col gap-8 px-4 xs:px-6 md:mt-4 md:gap-10 md:px-8 lg:gap-12 lg:px-12 xl:px-16">
-        <div class="flex motion-preset-blur-down-md flex-col gap-3 motion-delay-100 md:gap-4 motion-duration-1500">
-            <h2 class="text-4xl xs:text-5xl">you seem lost.</h2>
-            <p class="text-2xl font-light text-balance xs:text-3xl lg:max-w-[32ch] lg:text-2xl">
-                This page doesn't exist, or it did and I forgot about it.
-            </p>
-        </div>
-        <div class="flex motion-preset-blur-down-md flex-col gap-3 motion-delay-200 motion-duration-1500 md:gap-4">
-            <p class="text-xl text-white/50 xs:text-2xl">
+<Layout title="404." headerTitle="404.">
+    <div class="px-4 pt-6 pb-16 xs:px-6 md:px-8 md:pt-8 lg:px-12 lg:pt-10 xl:px-16">
+        <div class="flex w-full max-w-md flex-col lg:w-[28rem] xl:w-[32rem]">
+            <div class="nf-intro flex flex-col gap-2.5">
+                <h2 class="text-3xl leading-tight xs:text-4xl lg:text-5xl">
+                    you seem lost<span class="text-blue-400">.</span>
+                </h2>
+                <p class="max-w-[32ch] text-base leading-relaxed font-light text-pretty text-white/65 xs:text-lg lg:text-xl">
+                    This page doesn't exist, or it did and I forgot about it.
+                </p>
+            </div>
+
+            <div class="nf-rule dotted-rule my-6 lg:my-7" aria-hidden="true"></div>
+
+            <p class="nf-eyebrow mb-3 text-sm text-white/50">
                 try one of these instead
             </p>
-            <div class="flex flex-col gap-2 font-display text-3xl font-bold xs:text-4xl">
-                {navLinks.map(({ href, label }) => (
-                    <a href={href} class="group w-fit">
-                        <Highlight>{label}.</Highlight>
-                    </a>
+
+            <ul class="nf-links -my-1.5 flex flex-col lg:-my-2.5">
+                {destinations.map(({ href, label }) => (
+                    <li>
+                        <a
+                            href={href}
+                            class="group flex w-full items-center justify-between gap-6 py-2.5 text-left font-display text-2xl font-bold outline-none xs:text-3xl lg:py-3"
+                        >
+                            <Highlight>{label}</Highlight>
+                            <span
+                                class="font-code text-xs font-normal text-white/40 lg:text-sm"
+                                aria-hidden="true"
+                            >
+                                {href}
+                            </span>
+                        </a>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </div>
     </div>
 </Layout>
+
+<style>
+    /* Override global unlayered `p { font-weight: light }` so the small eyebrow holds cleanly. */
+    .nf-eyebrow {
+        font-weight: 400;
+    }
+
+    /* Staggered entrance matching contact.astro behind the header rise.
+       Scoped to no-preference so :nth-child() never outranks reduced-motion.
+       Backwards fill only so the 35% hover dim works once rows settle. */
+    @media (prefers-reduced-motion: no-preference) {
+        .nf-intro {
+            animation: nf-rise-lg 600ms var(--ease-out-strong) 110ms backwards;
+        }
+
+        .nf-rule {
+            animation: nf-fade 480ms var(--ease-out-strong) 210ms backwards;
+        }
+
+        .nf-eyebrow {
+            animation: nf-fade 480ms var(--ease-out-strong) 255ms backwards;
+        }
+
+        .nf-links > li:nth-child(1) {
+            animation: nf-rise-sm 540ms var(--ease-out-strong) 285ms backwards;
+        }
+
+        .nf-links > li:nth-child(2) {
+            animation: nf-rise-sm 540ms var(--ease-out-strong) 355ms backwards;
+        }
+
+        .nf-links > li:nth-child(3) {
+            animation: nf-rise-sm 540ms var(--ease-out-strong) 410ms backwards;
+        }
+
+        .nf-links > li:nth-child(4) {
+            animation: nf-rise-sm 540ms var(--ease-out-strong) 450ms backwards;
+        }
+    }
+
+    @keyframes nf-rise-lg {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+    }
+
+    @keyframes nf-rise-sm {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+
+    @keyframes nf-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    /* Unified 35% unfocused dim level across the site when pointing at a link. */
+    .nf-links > li {
+        transition: opacity 200ms ease-out;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .nf-links:has(> li > .group:hover) > li:not(:has(> .group:hover)) {
+            opacity: 0.35;
+        }
+    }
+
+    .nf-links:has(> li > .group:focus-visible)
+        > li:not(:has(> .group:focus-visible)) {
+        opacity: 0.35;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .nf-intro,
+        .nf-rule,
+        .nf-eyebrow,
+        .nf-links > li {
+            animation: nf-fade 180ms ease-out backwards;
+        }
+
+        .nf-links > li {
+            transition: none;
+        }
+    }
+</style>

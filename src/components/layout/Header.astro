@@ -15,9 +15,8 @@ const text = stop ? title.slice(0, -1) : title
         <div class="header-dots dot-grid"></div>
     </div>
     <div class="m-auto w-full max-w-screen-2xl">
-        <h1 class="mb-2 motion-preset-blur-right-md px-4 text-5xl motion-duration-1000 xs:px-6 xs:text-6xl md:px-8 lg:px-12 lg:text-7xl xl:px-16">
-            {text}
-            {stop && <span class="text-blue-400">.</span>}
+        <h1 class="mb-2 px-4 text-5xl xs:px-6 xs:text-6xl md:px-8 lg:px-12 lg:text-7xl xl:px-16">
+            <span class="header-mask"><span class="header-text">{text}</span>{stop && <span class="header-stop text-blue-400">.</span>}</span>
         </h1>
     </div>
 </div>
@@ -76,5 +75,55 @@ const text = stop ? title.slice(0, -1) : title
             black 50%,
             transparent 90%
         );
+    }
+
+    /* Masked baseline rise: the title enters cleanly within its own line box
+       (padded for descenders like p/j), and the blue full stop lands a beat
+       after to punctuate it. */
+    .header-mask {
+        display: inline-block;
+        overflow: clip;
+        padding-block: 0.12em 0.24em;
+        margin-block: -0.12em -0.24em;
+        padding-inline: 0.04em;
+        margin-inline: -0.04em;
+    }
+
+    .header-text {
+        display: inline-block;
+        animation: header-rise 560ms var(--ease-out-strong) both;
+    }
+
+    .header-stop {
+        display: inline-block;
+        transform-origin: center 80%;
+        animation: header-stop-in 360ms var(--ease-out-strong) 240ms both;
+    }
+
+    @keyframes header-rise {
+        from {
+            opacity: 0;
+            transform: translateY(40%);
+        }
+    }
+
+    @keyframes header-stop-in {
+        from {
+            opacity: 0;
+            transform: translateY(0.22em) scale(0.85);
+        }
+    }
+
+    @keyframes header-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .header-text,
+        .header-stop {
+            animation: header-fade 180ms ease-out both;
+        }
     }
 </style>
