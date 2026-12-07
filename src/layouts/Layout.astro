@@ -90,6 +90,18 @@ const viewport = fullscreen
         <meta property="twitter:image:height" content="630" />
 
         <title>{title}</title>
+        <noscript>
+            <style>
+                [data-img-frame] img {
+                    opacity: 1 !important;
+                    scale: 1 !important;
+                    filter: none !important;
+                }
+                [data-img-frame] .img-skeleton {
+                    display: none !important;
+                }
+            </style>
+        </noscript>
         <script is:inline>
             ;(() => {
                 if (matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -146,6 +158,8 @@ const viewport = fullscreen
 </html>
 
 <script>
+    import { onPageLoad } from "@utils/pageLifecycle"
+
     // Astro cancels superseded transitions, but leaves native `ready`
     // unobserved. A skipped animation rejects it even when the swap succeeds.
     // Handle that cancellation only; keep callback/configuration failures visible.
@@ -163,4 +177,80 @@ const viewport = fullscreen
             return transition
         }
     }
+
+    // Reveal framed images smoothly once decoded via CSS @keyframes so the
+    // dissolve from the dot-grid skeleton always plays and is never skipped.
+    // Lock `--img-delay` once per frame to any remaining card-entrance stagger
+    // so images align with their card's entrance without mutating a running
+    // animation later. Completed failures (`complete && naturalWidth === 0`)
+    // and later error events mark `error` behind the static dot-grid fallback.
+    const CARD_STAGGER_MS = [80, 220, 335, 425, 480]
+    const imageDelayFor = (frame: HTMLElement): number => {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return 0
+        const card = frame.closest<HTMLElement>("[data-project-card]")
+        if (!card || card.hasAttribute("data-focused")) return 0
+        const section = card.closest<HTMLElement>("[data-project-section]")
+        const projects = section?.closest<HTMLElement>("[data-projects]")
+        if (
+            projects?.hasAttribute("data-ls-gated") &&
+            section &&
+            !section.hasAttribute("data-section-ready")
+        ) {
+            const idx = Math.max(
+                0,
+                [...section.querySelectorAll("[data-project-card]")].indexOf(
+                    card,
+                ),
+            )
+            return CARD_STAGGER_MS[Math.min(idx, CARD_STAGGER_MS.length - 1)]
+        }
+        const running = card
+            .getAnimations()
+            .find(animation => animation.playState === "running")
+        if (!running) return 0
+        const timing = running.effect?.getComputedTiming()
+        const delay = typeof timing?.delay === "number" ? timing.delay : 0
+        const local =
+            typeof timing?.localTime === "number" ? timing.localTime : 0
+        return Math.max(0, Math.round(delay - local))
+    }
+
+    onPageLoad(signal => {
+        for (const frame of document.querySelectorAll<HTMLElement>(
+            "[data-img-frame]",
+        )) {
+            const img = frame.querySelector("img")
+            if (!img) continue
+            const markLoaded = () => {
+                if (signal.aborted) return
+                const delay = imageDelayFor(frame)
+                if (delay > 0) {
+                    frame.style.setProperty("--img-delay", `${delay}ms`)
+                }
+                frame.dataset.loaded = "true"
+            }
+            const markError = () => {
+                if (!signal.aborted) frame.dataset.loaded = "error"
+            }
+            const reveal = () => {
+                if (signal.aborted) return
+                if (img.naturalWidth === 0) {
+                    markError()
+                    return
+                }
+                if (typeof img.decode === "function") {
+                    img.decode().then(markLoaded, markError)
+                } else {
+                    markLoaded()
+                }
+            }
+            if (img.complete) {
+                if (img.naturalWidth > 0) reveal()
+                else markError()
+                continue
+            }
+            img.addEventListener("load", reveal, { once: true, signal })
+            img.addEventListener("error", markError, { once: true, signal })
+        }
+    })
 </script>

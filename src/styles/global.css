@@ -21,7 +21,6 @@
     --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
     /* iOS-like drawer curve (Ionic). */
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-
 }
 
 @utility grid-overlap {
@@ -100,13 +99,79 @@ p {
         0 0 / 7px 3px repeat-x;
 }
 
+/* Image skeleton: calm static dot-grid frame matching resume's placeholder
+   (no infinite shimmer, per docs/adr/0004-held-keyframes.md). Uses @keyframes
+   for the reveal so the dissolve from skeleton to decoded image always plays
+   and never gets coalesced away. */
+.img-frame {
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+
+.img-skeleton {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+        circle,
+        rgb(255 255 255 / 0.1) calc(var(--matrix-radius) - 0.5px),
+        transparent calc(var(--matrix-radius) + 0.5px)
+    );
+    background-size: var(--matrix-pitch) var(--matrix-pitch);
+}
+
+@keyframes img-reveal {
+    from {
+        opacity: 0;
+        scale: 1.03;
+        filter: blur(8px);
+    }
+}
+
+@keyframes img-reveal-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes img-skeleton-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+[data-img-frame]:not([data-loaded="true"]) img {
+    opacity: 0;
+}
+
+[data-img-frame][data-loaded="true"] img {
+    animation: img-reveal 620ms var(--ease-out-strong) var(--img-delay, 0ms)
+        backwards;
+}
+
+[data-img-frame][data-loaded="true"] .img-skeleton {
+    animation: img-skeleton-out 420ms ease-out
+        calc(var(--img-delay, 0ms) + 220ms) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-img-frame][data-loaded="true"] img {
+        animation: img-reveal-fade 260ms ease-out backwards;
+    }
+
+    [data-img-frame][data-loaded="true"] .img-skeleton {
+        animation: img-skeleton-out 220ms ease-out 80ms forwards;
+    }
+}
 
 @keyframes term-blink {
     50% {
         opacity: 0;
     }
 }
-
 
 /* Initial homepage boot: while the logo lights up in the corner, hold the
    rest of the page back and offset its entrance animations by --home-boot. */
