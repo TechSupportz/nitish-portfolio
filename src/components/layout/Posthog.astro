@@ -113,4 +113,22 @@
     ) {
         posthog.opt_out_capturing()
     }
+
+    // Declarative click events: data-track="event_name" names the event and
+    // each data-track-foo="bar" becomes a { foo: "bar" } property. Listening
+    // on document survives router swaps; auxclick catches middle-clicks.
+    const onTrackedClick = e => {
+        if (e.type === "auxclick" && e.button !== 1) return
+        const el = e.target.closest?.("[data-track]")
+        if (!el) return
+        const props = {}
+        for (const [key, value] of Object.entries(el.dataset)) {
+            if (key.startsWith("track") && key !== "track") {
+                props[key[5].toLowerCase() + key.slice(6)] = value
+            }
+        }
+        posthog.capture(el.dataset.track, props)
+    }
+    document.addEventListener("click", onTrackedClick)
+    document.addEventListener("auxclick", onTrackedClick)
 </script>

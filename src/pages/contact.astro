@@ -11,8 +11,8 @@ import { Image } from "astro:assets"
 const EMAIL = "contact@tnitish.com"
 const RESUME = "/resume"
 const links = [
-    { label: "techsupportz", alt: "GitHub", icon: githubIcon, href: "https://github.tnitish.com/" },
-    { label: "Nitish Thiyagarajan", alt: "LinkedIn", icon: linkedInIcon, href: "https://linkedin.tnitish.com/" },
+    { label: "techsupportz", alt: "GitHub", channel: "github", icon: githubIcon, href: "https://github.tnitish.com/" },
+    { label: "Nitish Thiyagarajan", alt: "LinkedIn", channel: "linkedin", icon: linkedInIcon, href: "https://linkedin.tnitish.com/" },
 ]
 const row = "group flex w-full cursor-pointer items-center justify-between gap-6 py-2.5 text-left text-lg outline-none xs:text-xl lg:py-3.5 lg:text-2xl"
 const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
@@ -67,7 +67,7 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
 
                 <ul class="cp-links -my-1.5 flex flex-col lg:-my-2.5">
                     <li>
-                        <button type="button" data-copy class={row}>
+                        <button type="button" data-copy data-track="contact_clicked" data-track-channel="email" class={row}>
                             <Highlight class="flex items-center gap-3.5">
                                 <Image src={emailIcon} alt="" class="size-6 xs:size-7" />
                                 <span><!--email_off-->{EMAIL}<!--/email_off--></span>
@@ -75,9 +75,9 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
                             <span data-copy-label class={hint}>copy</span>
                         </button>
                     </li>
-                    {links.map(({ label, alt, icon, href }) => (
+                    {links.map(({ label, alt, channel, icon, href }) => (
                         <li>
-                            <a href={href} target="_blank" rel="noopener" class={row}>
+                            <a href={href} target="_blank" rel="noopener" data-track="contact_clicked" data-track-channel={channel} class={row}>
                                 <Highlight class="flex items-center gap-3.5">
                                     <Image src={icon} alt={alt} class="size-6 xs:size-7" />
                                     <span>{label}</span>

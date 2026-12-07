@@ -490,6 +490,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
         $homeBootStart,
         HOME_BOOT_OFFSET_MS,
     } from "@store/uiStore"
+    import { track } from "@utils/analytics"
     import { onPageLoad } from "@utils/pageLifecycle"
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)")
@@ -667,6 +668,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
     const DRIFT = 55 // px per second
     const powerOff = () => {
         closeRebootMenu()
+        track("easter_egg_rebooted", { via: "desktop" }, { send_instantly: true })
         try {
             sessionStorage.removeItem("logo-booted")
             sessionStorage.setItem("rebooting", "true")
@@ -743,6 +745,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
         // Android also fires contextmenu on a long press; phones get the
         // power menu from bindLongPress instead.
         if (lastPointer === "touch") return
+        track("easter_egg_found", { egg: "logo_menu" })
         if (!menu) {
             menu = document.createElement("div")
             menu.className = "logo-menu"
@@ -881,6 +884,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
     const openPowerMenu = () => {
         if (sheet) return
         const ios = isIOS()
+        track("easter_egg_found", { egg: "power_menu", os: ios ? "ios" : "android" })
         const current = document.createElement("div")
         sheet = current
         current.className = "power-sheet"
@@ -1028,6 +1032,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
 
     // iOS: the controls dissolve on solid black, then only the spinner.
     const restartIOS = (current: HTMLDivElement) => {
+        track("easter_egg_rebooted", { via: "ios" }, { send_instantly: true })
         markRestarting(current)
         current.classList.remove("is-settling")
         current.classList.add("is-committing")
@@ -1042,6 +1047,7 @@ const navLinks = getNavLinks(Astro.url.pathname)
     // Android: the button acknowledges the tap and leaves, the scrim deepens,
     // then the spinner with "Restarting…".
     const restartAndroid = (current: HTMLDivElement) => {
+        track("easter_egg_rebooted", { via: "android" }, { send_instantly: true })
         markRestarting(current)
         navigator.vibrate?.(10)
         current.querySelector(".power-round")?.classList.add("is-leaving")
