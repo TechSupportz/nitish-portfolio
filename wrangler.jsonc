@@ -1,9 +1,11 @@
 {
     "$schema": "./node_modules/wrangler/config-schema.json",
-    // Assets-only Worker serving the static Astro build. Build/deploy commands,
-    // build env vars (PNPM_VERSION) and the custom domain are set in the
-    // Workers Builds dashboard, not here.
+    // Assets-only Worker serving the static Astro build. Build/deploy commands
+    // and build env vars (PNPM_VERSION) are set in the Workers Builds
+    // dashboard. www and the short links (github., resume., ...) are zone
+    // redirect rules, not routes here.
     "name": "nitish-portfolio",
+    "routes": [{ "pattern": "tnitish.com", "custom_domain": true }],
     "compatibility_date": "2026-10-13",
     "assets": {
         "directory": "./dist",
