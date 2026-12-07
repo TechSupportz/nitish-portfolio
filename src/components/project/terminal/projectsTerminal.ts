@@ -1,3 +1,4 @@
+import { track } from "@utils/analytics"
 import type { ActiveProject } from "../navigation/projectNavigation"
 import { createSidebarFollow } from "./listing/sidebarFollow"
 import { pause, typeCommand } from "./terminalTyping"
@@ -96,9 +97,9 @@ export function createProjectsTerminal(
     }
 
     const nextEggCommand = () =>
-        exchanges[transcript.length]?.content
-            .querySelector<HTMLElement>("[data-ls-cmd]")
-            ?.dataset.text ?? ""
+        exchanges[transcript.length]?.content.querySelector<HTMLElement>(
+            "[data-ls-cmd]",
+        )?.dataset.text ?? ""
 
     const clearHint = () => {
         clearTimeout(hintTimer)
@@ -469,9 +470,9 @@ export function createProjectsTerminal(
                 // Only clear a precomputed delay before the section reveals;
                 // never mutate a dissolve that is already running.
                 if (section && !section.hasAttribute("data-section-ready")) {
-                    card
-                        .querySelector<HTMLElement>("[data-img-frame]")
-                        ?.style.removeProperty("--img-delay")
+                    card.querySelector<HTMLElement>(
+                        "[data-img-frame]",
+                    )?.style.removeProperty("--img-delay")
                 }
             }
             if (!section || section.hasAttribute("data-section-ready")) return
@@ -507,6 +508,11 @@ export function createProjectsTerminal(
             true,
         ) as HTMLElement
         clearHint()
+        track("easter_egg_found", {
+            egg: "projects_terminal",
+            step: index + 1,
+            of: exchanges.length,
+        })
         transcript.push(block)
         placeExchange(block, index)
         updatePrompts()

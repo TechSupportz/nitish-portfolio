@@ -433,15 +433,9 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
 </style>
 
 <script>
+    import { track } from "@utils/analytics"
     import { onPageLoad } from "@utils/pageLifecycle"
     import workerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"
-
-    type PostHog = { capture: (event: string, props?: object) => void }
-    const track = (event: string, props?: object) =>
-        (window as unknown as { posthog?: PostHog }).posthog?.capture(
-            event,
-            props,
-        )
 
     // Zoom is continuous (pinch); the buttons step through ZOOM_STEPS.
     const ZOOM_STEPS = [1, 1.5, 2, 3]
