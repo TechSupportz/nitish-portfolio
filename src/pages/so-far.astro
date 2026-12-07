@@ -124,25 +124,27 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
         <!-- The readout: the year of the entry you're on, its dates, and on
              desktop a strip of the same LEDs showing every entry by quarter. -->
         <div
-            class="sf-band sf-enter self-start md:sticky md:z-10"
+            class="sf-band self-start md:sticky md:z-10"
             aria-hidden="true"
         >
-            <svg
-                data-sf-year
-                class="sf-led sf-year md:w-full md:max-w-64"
-                viewBox="0 0 230 70"
-            ></svg>
-            <p
-                data-sf-label
-                class="mt-3 hidden font-code text-sm text-white/60 md:block"
-            ></p>
-            <svg
-                data-sf-strip
-                class="sf-led sf-strip mt-6 hidden w-full max-w-64 overflow-visible md:block"
-                viewBox="0 0 230 38"
-            ></svg>
+            <div class="sf-band-inner">
+                <svg
+                    data-sf-year
+                    class="sf-led sf-year md:w-full md:max-w-64"
+                    viewBox="0 0 230 70"
+                ></svg>
+                <p
+                    data-sf-label
+                    class="mt-3 hidden font-code text-sm text-white/60 md:block"
+                ></p>
+                <svg
+                    data-sf-strip
+                    class="sf-led sf-strip mt-6 hidden w-full max-w-64 overflow-visible md:block"
+                    viewBox="0 0 230 38"
+                ></svg>
+            </div>
         </div>
-        <div class="sf-enter relative">
+        <div class="relative">
             <div
                 data-sf-main-rail
                 class="sf-rail absolute top-26 bottom-[calc(max(45vh,20rem)+4.5rem)] left-[0.875rem] md:top-6"
@@ -356,9 +358,61 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
 <style is:global>
     /* Global because the readout's dots are made in JS. */
 
-    /* Sub-300ms opacity-only entrance without a full-page blur layer. */
-    .sf-enter {
-        animation: sf-fade-in 220ms ease-out both;
+    /* Staggered entrance overlapping the header rise. Scoped to no-preference
+       so :nth-child() never outranks reduced-motion. Only `.sf-body` translates
+       (nodes, rails and curves stay stationary so scroll geometry measured in
+       JS is exact from frame 0). Mobile keeps .sf-band opacity-only so its
+       LEDs stay locked 1:1 to the background dot grid. */
+    @media (prefers-reduced-motion: no-preference) {
+        .sf-band-inner {
+            animation: sf-fade-in 560ms var(--ease-out-strong) 80ms backwards;
+        }
+
+        [data-sf-main-rail],
+        [data-sf-node],
+        .sf-curve,
+        .sf-side {
+            animation: sf-fade-in 500ms var(--ease-out-strong) 140ms backwards;
+        }
+
+        [data-sofar] ol > .sf-entry:nth-child(1) > .sf-body {
+            animation: sf-entry-rise 620ms var(--ease-out-strong) 160ms
+                backwards;
+        }
+
+        [data-sofar] ol > .sf-entry:nth-child(2) > .sf-body {
+            animation: sf-entry-rise 620ms var(--ease-out-strong) 260ms
+                backwards;
+        }
+
+        [data-sofar] ol > .sf-entry:nth-child(3) > .sf-body {
+            animation: sf-entry-rise 620ms var(--ease-out-strong) 340ms
+                backwards;
+        }
+
+        [data-sofar] ol > .sf-entry:nth-child(n + 4) > .sf-body {
+            animation: sf-fade-in 500ms var(--ease-out-strong) 340ms backwards;
+        }
+    }
+
+    @media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+        .sf-band-inner {
+            animation: sf-band-rise 600ms var(--ease-out-strong) 80ms backwards;
+        }
+    }
+
+    @keyframes sf-band-rise {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+    }
+
+    @keyframes sf-entry-rise {
+        from {
+            opacity: 0;
+            transform: translateY(18px);
+        }
     }
 
     @keyframes sf-fade-in {
@@ -751,10 +805,15 @@ const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
         opacity: 1;
     }
 
-    /* Reduced motion: drop movement and stagger delays, keep gentle opacity fades. */
+    /* Reduced motion: collapse choreography into one gentle opacity fade. */
     @media (prefers-reduced-motion: reduce) {
-        .sf-enter {
-            animation: none;
+        .sf-band-inner,
+        [data-sf-main-rail],
+        [data-sf-node],
+        .sf-curve,
+        .sf-side,
+        [data-sofar] ol > .sf-entry > .sf-body {
+            animation: sf-fade-in 180ms ease-out backwards;
         }
 
         .sf-led circle,

@@ -1708,12 +1708,12 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
     const onPointerDown = (event: PointerEvent) => {
         // Nothing to ripple through until the reveal has uncovered the grid
         if (reduceMotion || unveil) return
-        // The phone menu and the logo's power menus cover the grid in a
-        // blurred backdrop: a ring under one can't be seen, and every frame
-        // of it makes that blur redraw
+        // Ignore clicks on navbar items and on overlays (the phone menu and
+        // the logo's power menus cover the grid in a blurred backdrop, where a
+        // ring can't be seen and forces the blur to redraw every frame).
         if (
             (event.target as Element | null)?.closest?.(
-                "#drawer, .power-sheet, .logo-menu",
+                "#drawer, .power-sheet, .logo-menu, .navbar a, .navbar button",
             )
         )
             return

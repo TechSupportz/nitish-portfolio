@@ -19,24 +19,31 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
 ---
 
 <Layout title="contact." headerTitle="contact." disableScroll>
-    <div class="cp cp-enter px-6 pt-6 pb-16 md:px-8 lg:flex lg:h-[calc(100dvh-16.5rem)] lg:items-center lg:justify-center lg:px-12 lg:pt-0 lg:pb-10 xl:px-16">
+    <div class="cp px-6 pt-2 pb-16 md:px-8 lg:flex lg:h-[calc(100dvh-16.5rem)] lg:items-center lg:justify-center lg:px-12 lg:pt-0 lg:pb-[clamp(3.5rem,11vh,8rem)] xl:px-16">
         <div class="flex w-full flex-col gap-7 lg:w-auto lg:flex-row lg:items-center lg:gap-20 xl:gap-28">
             <!-- photo + live Singapore status light -->
-            <div class="relative w-fit shrink-0">
+            <div class="cp-photo relative w-fit shrink-0">
                 <button
                     type="button"
                     data-face
                     class="relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-4 focus-visible:ring-offset-charcoal"
                     aria-describedby="cp-tip"
                 >
-                    <Image
-                        src={profilePic}
-                        loading="eager"
-                        alt="Nitish"
-                        widths={[288, 608, 704]}
-                        sizes="(min-width: 1280px) 352px, (min-width: 1024px) 304px, 144px"
-                        class="size-32 rounded-full object-contain xs:size-36 lg:size-76 xl:size-88"
-                    />
+                    <span
+                        data-img-frame
+                        class="img-frame relative block size-32 overflow-hidden rounded-full xs:size-36 lg:size-76 xl:size-88"
+                    >
+                        <span class="img-skeleton" aria-hidden="true"></span>
+                        <Image
+                            src={profilePic}
+                            loading="eager"
+                            fetchpriority="high"
+                            alt="Nitish"
+                            widths={[288, 608, 704]}
+                            sizes="(min-width: 1280px) 352px, (min-width: 1024px) 304px, 144px"
+                            class="relative block size-full object-contain"
+                        />
+                    </span>
                     <span data-led class="cp-led" data-state="awake" aria-hidden="true">
                         <span class="cp-led-hdr"></span>
                     </span>
@@ -49,14 +56,14 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
 
             <!-- intro + single divider + links -->
             <div class="flex w-full flex-col lg:w-[28rem] xl:w-[32rem]">
-                <div class="flex flex-col gap-2.5">
+                <div class="cp-intro flex flex-col gap-2.5">
                     <h2 class="text-3xl leading-tight xs:text-4xl lg:text-5xl">lets talk<span class="text-blue-400">.</span></h2>
                     <p class="max-w-[30ch] text-base leading-relaxed font-light text-pretty text-white/65 xs:text-lg lg:text-xl">
                         Got an opportunity or found a bug in something I built?
                     </p>
                 </div>
 
-                <div class="dotted-rule my-6 lg:my-7" aria-hidden="true"></div>
+                <div class="cp-rule dotted-rule my-6 lg:my-7" aria-hidden="true"></div>
 
                 <ul class="cp-links -my-1.5 flex flex-col lg:-my-2.5">
                     <li>
@@ -95,8 +102,50 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
 </Layout>
 
 <style is:global>
-    .cp-enter {
-        animation: cp-fade-in 220ms ease-out both;
+    /* Staggered entrance overlapping the header rise. Scoped to no-preference
+       so :nth-child() never outranks reduced-motion. Backwards fill only so
+       resting opacity/transform rules (like the 35% hover dim) stay in control
+       once the entrance lands. */
+    @media (prefers-reduced-motion: no-preference) {
+        .cp-photo {
+            animation: cp-photo-in 620ms var(--ease-out-strong) 80ms backwards;
+        }
+        .cp-intro {
+            animation: cp-rise-lg 600ms var(--ease-out-strong) 160ms backwards;
+        }
+        .cp-rule {
+            animation: cp-fade-in 480ms var(--ease-out-strong) 250ms backwards;
+        }
+        .cp-links > li:nth-child(1) {
+            animation: cp-rise-sm 540ms var(--ease-out-strong) 290ms backwards;
+        }
+        .cp-links > li:nth-child(2) {
+            animation: cp-rise-sm 540ms var(--ease-out-strong) 360ms backwards;
+        }
+        .cp-links > li:nth-child(3) {
+            animation: cp-rise-sm 540ms var(--ease-out-strong) 415ms backwards;
+        }
+        .cp-links > li:nth-child(4) {
+            animation: cp-rise-sm 540ms var(--ease-out-strong) 455ms backwards;
+        }
+    }
+    @keyframes cp-photo-in {
+        from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.97);
+        }
+    }
+    @keyframes cp-rise-lg {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+    }
+    @keyframes cp-rise-sm {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
     }
     @keyframes cp-fade-in {
         from { opacity: 0; }
@@ -357,7 +406,12 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
     [data-copy-label][data-done] { color: var(--color-blue-400); }
 
     @media (prefers-reduced-motion: reduce) {
-        .cp-enter { animation: none; }
+        .cp-photo,
+        .cp-intro,
+        .cp-rule,
+        .cp-links > li {
+            animation: cp-fade-in 180ms ease-out backwards;
+        }
         .cp-led[data-state="awake"]::after,
         .cp-led[data-blink],
         .cp-led[data-blink]::after { animation: none; }
