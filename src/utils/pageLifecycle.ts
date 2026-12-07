@@ -14,10 +14,13 @@ export function onPageLoad(
     document.addEventListener("astro:page-load", () => {
         dispose()
         const controller = new AbortController()
-        const release = setup(controller.signal)
+        let release: void | (() => void)
+        // Set before setup runs: if setup throws partway, the listeners it
+        // already bound still come off on the next page load or swap.
         cleanup = () => {
             controller.abort()
             release?.()
         }
+        release = setup(controller.signal)
     })
 }

@@ -504,8 +504,11 @@ const navLinks = getNavLinks(Astro.url.pathname)
     const smooth = (t: number) => t * t * (3 - 2 * t)
     const easeOut = (t: number) => 1 - (1 - t) ** 3
 
-    // Hover chase: the light travels stem -> shoulder -> leg -> dot. `mix`
-    // eases between fully lit (0) and the chase (1), so neither end snaps.
+    // Hover chase: one lap of light, stem -> shoulder -> leg -> dot, then the
+    // mark settles back to fully lit. `mix` eases between fully lit (0) and
+    // the chase (1), so neither end snaps. A lap never waits on pointerleave:
+    // the logo survives navigation but its listeners don't, so a leave during
+    // a page swap would otherwise leave the chase running forever.
     const makeMark = (host: HTMLElement) => {
         const svg = host.querySelector("svg.nlogo")!
         const pick = (layer: string) =>
@@ -522,7 +525,6 @@ const navLinks = getNavLinks(Astro.url.pathname)
         let duration = 0
         let lap = 0
         let frame = 0
-        let inside = false
         let bootUntil = 0
 
         const pulse = (phase: number, i: number) => {
@@ -544,6 +546,9 @@ const navLinks = getNavLinks(Astro.url.pathname)
                 rest()
                 return
             }
+            // Once the light reaches the dot, fade back to fully lit so the
+            // mark lands lit as the lap closes.
+            if (to === 1 && now - lap >= CHASE_MS * 0.75) ease(0)
             const phase = ((((now - lap) / CHASE_MS) % 1) + 1) % 1
             lit.forEach((el, i) => {
                 const b = pulse(phase, i)
@@ -572,16 +577,16 @@ const navLinks = getNavLinks(Astro.url.pathname)
                 void svg.getBoundingClientRect()
                 svg.classList.add("is-boot")
                 bootUntil = performance.now() + BOOT_MS
-                setTimeout(() => {
-                    svg.classList.remove("is-boot")
-                    if (inside) ease(1)
-                }, BOOT_MS + 40)
+                setTimeout(
+                    () => svg.classList.remove("is-boot"),
+                    BOOT_MS + 40,
+                )
             },
-            hover(on: boolean) {
-                inside = on
-                // Mid-boot, the chase waits for the boot to finish.
-                if (on && performance.now() < bootUntil) return
-                ease(on ? 1 : 0)
+            play() {
+                // Skip mid-boot, and let a lap already running finish.
+                if (performance.now() < bootUntil || mix > 0 || to === 1)
+                    return
+                ease(1)
             },
         }
     }
@@ -647,13 +652,10 @@ const navLinks = getNavLinks(Astro.url.pathname)
         logo.addEventListener(
             "pointerenter",
             event => {
-                if (event.pointerType === "mouse") mark!.hover(true)
+                if (event.pointerType === "mouse") mark!.play()
             },
             { signal },
         )
-        logo.addEventListener("pointerleave", () => mark!.hover(false), {
-            signal,
-        })
         logo.addEventListener("contextmenu", openRebootMenu, { signal })
         bindLongPress(logo, signal)
     })
