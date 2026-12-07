@@ -548,16 +548,13 @@ export function createProjectsTerminal(
                 !canHatch()
             )
                 return
-            const target = document.activeElement
-            const onFocusedPrompt = target === desktopPrompt
-            const atBottomWithHint =
-                desktopPrompt.hasAttribute("data-hint") &&
-                navigation.atBottom() &&
-                (!target ||
-                    target === document.body ||
-                    target === document.documentElement)
-            if (!onFocusedPrompt && !atBottomWithHint) return
+            // While the ghost autocomplete is showing, Tab belongs to it from
+            // anywhere on the page: focus jumps to the prompt and completes.
+            const onFocusedPrompt = document.activeElement === desktopPrompt
+            if (!onFocusedPrompt && !desktopPrompt.hasAttribute("data-hint"))
+                return
             event.preventDefault()
+            if (!onFocusedPrompt) desktopPrompt.focus({ preventScroll: true })
             void hatch()
         },
         { signal },
