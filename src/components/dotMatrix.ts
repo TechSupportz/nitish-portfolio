@@ -1712,10 +1712,11 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         if (reduceMotion || unveil) return
         // Ignore clicks on navbar items and on overlays (the phone menu and
         // the logo's power menus cover the grid in a blurred backdrop, where a
-        // ring can't be seen and forces the blur to redraw every frame).
+        // ring can't be seen and forces the blur to redraw every frame), and
+        // on anything marked data-matrix-no-tap (the hero's link buttons).
         if (
             (event.target as Element | null)?.closest?.(
-                "#drawer, .power-sheet, .logo-menu, .navbar a, .navbar button",
+                "#drawer, .power-sheet, .logo-menu, .navbar a, .navbar button, [data-matrix-no-tap]",
             )
         )
             return

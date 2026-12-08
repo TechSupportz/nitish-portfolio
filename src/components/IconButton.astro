@@ -7,9 +7,11 @@ type Props = {
 const { href, openInNewTab } = Astro.props
 ---
 
+<!-- Clicking it shouldn't also ripple the home dot matrix behind it -->
 <a
     href={href}
     target={openInNewTab ? "_blank" : "_self"}
+    data-matrix-no-tap
     class="size-10 cursor-pointer opacity-50 transition-opacity duration-300 ease-in-out hover:opacity-100 sm:size-12 2xl:size-16"
 >
     <slot />
