@@ -27,7 +27,22 @@ const { class: className, icons } = Astro.props
         class="absolute inset-0 bg-[url('/hdr-glow-icon.avif')] bg-no-repeat opacity-0"
         style="display: none"
     ></div>
+    <!-- One near-invisible HDR pixel from first paint: the first HDR content
+         on a page flips the display into HDR mode, a stutter that otherwise
+         lands on the reveal ring's first glowing frame -->
+    <div
+        data-hdr-warm
+        class="absolute top-0 left-0 hidden size-px bg-[url('/hdr-glow-icon.avif')] bg-cover opacity-[0.02]"
+    ></div>
 </div>
+
+<style>
+    @media (dynamic-range: high) {
+        [data-hdr-warm] {
+            display: block;
+        }
+    }
+</style>
 
 <script>
     import { onPageLoad } from "@utils/pageLifecycle"

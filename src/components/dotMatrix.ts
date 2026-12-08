@@ -866,7 +866,9 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
     const layout = () => {
         readGrid()
         box = canvas.getBoundingClientRect()
-        const dpr = window.devicePixelRatio || 1
+        // Capped like the ripple mask: past 2x a 4px dot looks no different,
+        // and every frame's clear, copy and fills cost per pixel
+        const dpr = Math.min(2, window.devicePixelRatio || 1)
         canvas.width = Math.round(box.width * dpr)
         canvas.height = Math.round(box.height * dpr)
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
