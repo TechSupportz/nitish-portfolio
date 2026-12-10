@@ -233,10 +233,20 @@ const scrollItemClass =
 
         // Always start a fresh homepage visit on the first role.
         $activeRole.set(0)
-        queueNextRole(
-            document.documentElement.dataset.homeBoot === "true"
-                ? HOME_BOOT_OFFSET_MS
-                : 0,
+        if (!document.hidden) {
+            queueNextRole(
+                document.documentElement.dataset.homeBoot === "true"
+                    ? HOME_BOOT_OFFSET_MS
+                    : 0,
+            )
+        }
+        document.addEventListener(
+            "visibilitychange",
+            () => {
+                if (document.hidden) clearTimeout(roleTimer)
+                else queueNextRole()
+            },
+            { signal },
         )
 
         // Scroller: one step per role, wrapping through the trailing duplicate
