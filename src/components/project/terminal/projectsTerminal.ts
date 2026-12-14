@@ -157,8 +157,9 @@ export function createProjectsTerminal(
         )
     }
 
-    // Desktop only: observe upcoming sections so scrolling into `side-quests`
-    // or `hackathons` triggers its terminal command early and transitions it in.
+    // Desktop only: observe upcoming sections eagerly so scrolling toward
+    // `side-quests` or `hackathons` starts typing its terminal command before
+    // the section enters view and cards rise in right as you reach them.
     let sectionObserver: IntersectionObserver | undefined
     const observeSections = () => {
         if (sectionObserver || !desktop.matches || reduced.matches) return
@@ -182,7 +183,7 @@ export function createProjectsTerminal(
                     void printListings()
                 }
             },
-            { rootMargin: "0px 0px -5% 0px" },
+            { rootMargin: "0px 0px 7% 0px" },
         )
         for (const [, section] of targets) {
             sectionObserver.observe(section)
