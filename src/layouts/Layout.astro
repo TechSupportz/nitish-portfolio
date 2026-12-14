@@ -5,12 +5,24 @@ import Drawer from "@components/layout/Drawer.astro"
 import Header from "@components/layout/Header.astro"
 import Navbar from "@components/layout/Navbar.astro"
 import Posthog from "@components/layout/Posthog.astro"
+import {
+    canonicalFor,
+    DEFAULT_DESCRIPTION,
+    OG_IMAGE_ALT,
+    OG_IMAGE_URL,
+    SITE_NAME,
+    type JsonLd,
+} from "@utils/seo"
 import { Font } from "astro:assets"
 import { ClientRouter } from "astro:transitions"
 
 type Props = {
     title: string
+    description?: string
     headerTitle?: string
+    ogType?: "website" | "profile"
+    noindex?: boolean
+    jsonLd?: JsonLd
     disableScroll?: boolean
     noSelect?: boolean
     // Stops the phone rubber-band bounce on pages that shouldn't scroll.
@@ -23,16 +35,23 @@ type Props = {
 
 const {
     title,
+    description = DEFAULT_DESCRIPTION,
     headerTitle,
+    ogType = "website",
+    noindex = false,
+    jsonLd,
     disableScroll,
     noSelect,
     noOverscroll,
     fullscreen,
 } = Astro.props
 
+const canonicalUrl = canonicalFor(Astro.url.pathname, Astro.site)
+const ContentTag = fullscreen ? "div" : "main"
+
 const viewport = fullscreen
     ? "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
-    : "width=device-width"
+    : "width=device-width, initial-scale=1"
 ---
 
 <!doctype html>
@@ -48,46 +67,45 @@ const viewport = fullscreen
     <head>
         <ClientRouter fallback="swap" />
         <meta charset="UTF-8" />
-        <meta name="title" content="Nitish Thiyagarajan" />
-        <meta
-            name="description"
-            content="Your friendly neighbourhood tech support 👨🏾‍💻"
-        />
         <meta name="viewport" content={viewport} />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {!noindex && <link rel="canonical" href={canonicalUrl} />}
+        {noindex && <meta name="robots" content="noindex" />}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <Font cssVariable="--font-dm-sans" preload />
         <Font cssVariable="--font-poppins" preload />
         <Font cssVariable="--font-fira-code" />
         <meta name="generator" content={Astro.generator} />
 
-        <!-- Open Graph / Facebook -->
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://tnitish.com" />
-        <meta property="og:title" content="Nitish Thiyagarajan" />
-        <meta
-            property="og:description"
-            content="Your friendly neighbourhood tech support 👨🏾‍💻"
-        />
-        <meta property="og:image" content="https://tnitish.com/og-image-v2.png" />
+        <!-- Open Graph -->
+        <meta property="og:type" content={ogType} />
+        <meta property="og:site_name" content={SITE_NAME} />
+        <meta property="og:locale" content="en_SG" />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={OG_IMAGE_URL} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={OG_IMAGE_ALT} />
 
         <!-- Twitter -->
-        <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:url" content="https://tnitish.com" />
-        <meta property="twitter:title" content="Nitish Thiyagarajan" />
-        <meta
-            property="twitter:description"
-            content="Your friendly neighbourhood tech support 👨🏾‍💻"
-        />
-        <meta
-            property="twitter:image"
-            content="https://tnitish.com/og-image-v2.png"
-        />
-        <meta property="twitter:image:width" content="1200" />
-        <meta property="twitter:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content={canonicalUrl} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={OG_IMAGE_URL} />
+        <meta name="twitter:image:alt" content={OG_IMAGE_ALT} />
 
-        <title>{title}</title>
+        {jsonLd && (
+            <script
+                is:inline
+                type="application/ld+json"
+                set:html={JSON.stringify(jsonLd)}
+            />
+        )}
         <noscript>
             <style>
                 [data-img-frame] img {
@@ -133,13 +151,13 @@ const viewport = fullscreen
     >
         <Posthog />
         <Drawer />
-        <div class="fixed top-0 z-20 w-full">
+        <header class="fixed top-0 z-20 w-full">
             <!-- Always transparent: the dot grid runs up behind it (Header's
                  backdrop on subpages, the page's own grid elsewhere). -->
             <Navbar />
             {headerTitle && <Header title={headerTitle} />}
-        </div>
-        <div
+        </header>
+        <ContentTag
             class:list={[
                 fullscreen
                     ? "flex h-svh flex-col overflow-hidden"
@@ -151,7 +169,7 @@ const viewport = fullscreen
             ]}
         >
             <slot />
-        </div>
+        </ContentTag>
     </body>
 </html>
 

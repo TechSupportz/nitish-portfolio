@@ -1,11 +1,23 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config"
 
+import sitemap from "@astrojs/sitemap"
 import tailwindcss from "@tailwindcss/vite"
 
 // https://astro.build/config
 export default defineConfig({
     site: "https://tnitish.com",
+    integrations: [
+        sitemap({
+            filter: page => !/\/404(\.html)?\/?$/.test(page),
+            serialize: item => {
+                const url = new URL(item.url)
+                url.pathname =
+                    url.pathname.replace(/(\/index)?\.html$|\/$/, "") || "/"
+                return { ...item, url: url.href }
+            },
+        }),
+    ],
     build: {
         // Emit /projects.html rather than /projects/index.html so links to
         // /projects are served directly instead of redirecting to /projects/

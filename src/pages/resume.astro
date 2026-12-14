@@ -5,12 +5,21 @@
 import Highlight from "@components/Highlight.astro"
 import Layout from "@layouts/Layout.astro"
 import { Check, Download, Link, Minus, Plus } from "@lucide/astro"
+import { resumeJsonLd } from "@utils/seo"
+
+const DESCRIPTION =
+    "Resume of Nitish Thiyagarajan: Computer Science student at NUS, former GovTech Singapore software engineer intern, and app developer."
 
 const PDF = "/resume.pdf"
 const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
 ---
 
-<Layout title="resume." fullscreen>
+<Layout
+    title="resume. Nitish Thiyagarajan"
+    description={DESCRIPTION}
+    jsonLd={resumeJsonLd(DESCRIPTION)}
+    fullscreen
+>
     <!-- Outside main: its size container would clip a fixed layer to
          itself, and the grid runs up behind the navbar. -->
     <div

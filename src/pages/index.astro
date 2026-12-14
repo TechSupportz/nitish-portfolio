@@ -6,6 +6,7 @@ import DotMatrix from "@components/DotMatrix.astro"
 import IconButton from "@components/IconButton.astro"
 import { profileRoles } from "@content/profileRoles"
 import Layout from "@layouts/Layout.astro"
+import { DEFAULT_DESCRIPTION, homeJsonLd } from "@utils/seo"
 
 // Trailing copy of the first role lets the scroller wrap around seamlessly.
 // Roles use their short form so "I am a ___" stays on one line beside the icon.
@@ -14,7 +15,15 @@ const scrollItemClass =
     "bg-linear-to-tr from-grad-from to-grad-to bg-clip-text text-transparent"
 ---
 
-<Layout title="Nitish" disableScroll noSelect noOverscroll>
+<Layout
+    title="Nitish Thiyagarajan"
+    description={DEFAULT_DESCRIPTION}
+    ogType="profile"
+    jsonLd={homeJsonLd()}
+    disableScroll
+    noSelect
+    noOverscroll
+>
     <div class="relative h-full w-full overflow-hidden">
         <DotMatrix
             icons={profileRoles.map(role => role.icon)}
@@ -44,7 +53,9 @@ const scrollItemClass =
                         style="--stagger: 220ms"
                         class="flex motion-preset-blur-right-md flex-wrap items-baseline gap-2 text-5xl motion-duration-800 xs:text-6xl sm:text-7xl lg:text-6xl xl:text-[5rem] 2xl:text-8xl"
                     >
-                        <h1 data-matrix-dim>I am a&nbsp;</h1>
+                        <span data-matrix-dim class="font-display font-bold">
+                            I am a&nbsp;
+                        </span>
                         <div
                             data-matrix-dim-clip
                             class="h-[1.55ch] overflow-hidden font-display font-bold"
@@ -70,10 +81,11 @@ const scrollItemClass =
                         <IconButton
                             href="https://github.tnitish.com/"
                             openInNewTab
+                            rel="me noopener"
                         >
                             <img
                                 src={githubIcon.src}
-                                alt="GitHub Icon"
+                                alt="GitHub"
                                 loading={"eager"}
                                 width={64}
                                 height={64}
@@ -82,10 +94,11 @@ const scrollItemClass =
                         <IconButton
                             href="https://linkedin.tnitish.com/"
                             openInNewTab
+                            rel="me noopener"
                         >
                             <img
                                 src={linkedInIcon.src}
-                                alt="LinkedIn Icon"
+                                alt="LinkedIn"
                                 loading={"eager"}
                                 width={64}
                                 height={64}
@@ -94,7 +107,7 @@ const scrollItemClass =
                         <IconButton href="/resume">
                             <img
                                 src={resumeIcon.src}
-                                alt="Resume Icon"
+                                alt="Resume"
                                 loading={"eager"}
                                 width={64}
                                 height={64}

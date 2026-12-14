@@ -6,6 +6,10 @@ import Layout from "@layouts/Layout.astro"
 import { Coffee, Star, Zap } from "@lucide/astro"
 import { projectGroups as groups } from "@content/projects"
 import type { TProjectCategory } from "@src/types/ProjectContentType"
+import { projectsJsonLd } from "@utils/seo"
+
+const DESCRIPTION =
+    "Apps, tools, and hackathon builds by Nitish Thiyagarajan, including Transito, GPA Buy What?, Native Glass Navbar, and Canvas to Notion."
 
 const categoryIcons: Record<TProjectCategory, typeof Zap> = {
     featured: Star,
@@ -14,7 +18,12 @@ const categoryIcons: Record<TProjectCategory, typeof Zap> = {
 }
 ---
 
-<Layout title="projects." headerTitle="projects.">
+<Layout
+    title="projects. Nitish Thiyagarajan"
+    headerTitle="projects."
+    description={DESCRIPTION}
+    jsonLd={projectsJsonLd(groups, DESCRIPTION)}
+>
     <div data-projects class="lg:flex lg:px-12 lg:pt-12 xl:px-16">
         <ProjectsTerminal groups={groups} />
         <div
@@ -28,16 +37,13 @@ const categoryIcons: Record<TProjectCategory, typeof Zap> = {
                         data-project-section={category}
                         class="flex flex-col gap-12 lg:gap-16"
                     >
-                        <div
-                            class="-mb-6 flex items-center gap-4 font-code text-sm text-white/50 lg:-mb-8"
-                            aria-hidden="true"
-                        >
+                        <h2 class="category-heading -mb-6 flex items-center gap-4 text-sm text-white/50 lg:-mb-8">
                             <span class="flex shrink-0 items-center gap-2">
-                                <Icon class="size-4 text-white/35" />
+                                <Icon class="size-4 text-white/35" aria-hidden="true" />
                                 {category}/
                             </span>
-                            <span class="dotted-rule flex-1" />
-                        </div>
+                            <span class="dotted-rule flex-1" aria-hidden="true" />
+                        </h2>
                         {items.map((project, itemIndex) => (
                             <ProjectCard
                                 {...project}
@@ -87,6 +93,12 @@ const categoryIcons: Record<TProjectCategory, typeof Zap> = {
        `ls -l <category>` command (`data-section-ready`) while staying reachable
        on keyboard focus (:focus-within). :global() is needed because direct
        children include <ProjectCard>. */
+    /* Override global unlayered `h2 { font-family: var(--font-display); font-weight: bold }` */
+    .category-heading {
+        font-family: var(--font-code);
+        font-weight: 400;
+    }
+
     [data-project-section] {
         --proj-offset: 0ms;
     }

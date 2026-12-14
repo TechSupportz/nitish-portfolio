@@ -32,7 +32,7 @@ const X_DOTS = [0, 2, 4, 6, 8]
                 <a
                     href="/"
                     class="flex size-12 items-center md:size-14"
-                    aria-label="nitish, home"
+                    aria-label="Nitish Thiyagarajan, home"
                 >
                     <Logo class="w-9 md:w-11" />
                 </a>
@@ -69,13 +69,21 @@ const X_DOTS = [0, 2, 4, 6, 8]
                 elsewhere
             </p>
             <ul class="drawer-stagger flex gap-6 font-display text-lg font-semibold text-white/90">
-                {elsewhere.map(([label, href]) => (
-                    <li>
-                        <a href={href} class="group">
-                            <Highlight>{label}</Highlight>
-                        </a>
-                    </li>
-                ))}
+                {elsewhere.map(([label, href]) => {
+                    const external = href.startsWith("http")
+                    return (
+                        <li>
+                            <a
+                                href={href}
+                                target={external ? "_blank" : undefined}
+                                rel={external ? "me noopener" : undefined}
+                                class="group"
+                            >
+                                <Highlight>{label}</Highlight>
+                            </a>
+                        </li>
+                    )
+                })}
             </ul>
         </nav>
     </div>

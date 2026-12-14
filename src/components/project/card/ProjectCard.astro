@@ -45,6 +45,7 @@ const L_DOTS = [
 <a
     href={url}
     target="_blank"
+    rel="noopener"
     id={id}
     data-project-card
     data-category={category}
@@ -83,10 +84,10 @@ const L_DOTS = [
         </div>
     </div>
     <div>
-        <h2 class="pt-1 card-title text-3xl leading-tight">
+        <h3 class="pt-1 card-title text-3xl leading-tight">
             {title}
             {stop && <span class="text-blue-400">.</span>}
-        </h2>
+        </h3>
         <div class="mt-2 max-w-[46ch] text-[15px] leading-relaxed text-pretty lg:text-base">
             <p class="font-normal text-white/85">{description}</p>
             {additionalDescription && (

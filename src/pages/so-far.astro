@@ -1,6 +1,7 @@
 ---
 import { soFar, type TSoFarIcon } from "@content/soFar"
 import Layout from "@layouts/Layout.astro"
+import { soFarJsonLd } from "@utils/seo"
 import {
     Blocks,
     Briefcase,
@@ -109,9 +110,17 @@ const sampleCurve = (
 }
 const CURVE_OUT_DOTS = sampleCurve([6, 3], [32, 12], [32, 36], 44)
 const CURVE_IN_DOTS = sampleCurve([32, 2], [32, 26], [6, 35])
+const DESCRIPTION =
+    "Timeline of Nitish Thiyagarajan: Computer Science at NUS, software engineering intern at GovTech Singapore, and Temasek Polytechnic."
 ---
 
-<Layout title="so far." headerTitle="so far.">
+<Layout
+    title="so far. Nitish Thiyagarajan"
+    headerTitle="so far."
+    description={DESCRIPTION}
+    ogType="profile"
+    jsonLd={soFarJsonLd(DESCRIPTION)}
+>
     <div
         data-sofar
         data-bars={bars}
