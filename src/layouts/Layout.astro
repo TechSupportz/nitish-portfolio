@@ -164,7 +164,9 @@ const viewport = fullscreen
                     : "m-auto h-full max-w-screen-2xl",
                 !fullscreen && {
                     "pt-18": !headerTitle,
-                    "mt-50 xs:mt-54 md:mt-66": !!headerTitle,
+                    // Padding, not margin: a margin collapses through body, so the
+                    // whole page jumps if the header paints before main arrives.
+                    "pt-50 xs:pt-54 md:pt-66": !!headerTitle,
                 },
             ]}
         >
