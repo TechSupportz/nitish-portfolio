@@ -26,6 +26,7 @@
         "typescript": "^6.0.3"
     },
     "devDependencies": {
+        "@napi-rs/canvas": "^1.2.1",
         "prettier": "^3.9.10",
         "prettier-plugin-astro": "^1.1.1",
         "prettier-plugin-tailwindcss": "^0.8.1",

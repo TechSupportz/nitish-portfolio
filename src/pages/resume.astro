@@ -5,6 +5,7 @@
 import Highlight from "@components/Highlight.astro"
 import Layout from "@layouts/Layout.astro"
 import { Check, Download, Link, Minus, Plus } from "@lucide/astro"
+import { aspectRatio, links } from "@utils/resumePage"
 import { resumeJsonLd } from "@utils/seo"
 
 const DESCRIPTION =
@@ -31,13 +32,38 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
             data-stage
             class="rs-scroll absolute inset-0 z-10 flex flex-col overflow-auto"
         >
-            <!-- Pages render here; A4 space is held so nothing jumps. -->
+            <!-- The page is drawn from resume.pdf at build (resumePage.ts). -->
             <div
                 data-sheet
                 class="rs-sheet m-auto flex shrink-0 flex-col gap-5"
             >
-                <div class="rs-page relative aspect-[595/842] w-full">
+                <div
+                    data-page
+                    class="rs-page relative w-full"
+                    style={{ aspectRatio }}
+                >
                     <div class="rs-ph"></div>
+                    <div class="rs-paper">
+                        <img
+                            data-page-img
+                            src="/resume.svg"
+                            alt="Resume of Nitish Thiyagarajan"
+                            fetchpriority="high"
+                            draggable="false"
+                            class="block size-full"
+                        />
+                        {links.map(({ url, style }) => (
+                            <a
+                                data-page-link
+                                href={url}
+                                target="_blank"
+                                rel="noopener"
+                                aria-label={url}
+                                style={style}
+                                class="absolute rounded-xs outline-none hover:bg-blue-400/15 focus-visible:bg-blue-400/15"
+                            />
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -358,10 +384,9 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
         opacity: 1;
     }
 
-    /* Print: each page is a placeholder under a paper layer. Once drawn,
-       the paper prints top to bottom behind a blue head. The pages are built
-       by the script, so these rules reach them with :global. */
-    [data-resume] :global(.rs-ph) {
+    /* Print: a placeholder under a paper layer. Once the image is ready, the
+       paper prints top to bottom behind a blue head. */
+    .rs-ph {
         position: absolute;
         inset: 0;
         border-radius: 2px;
@@ -369,7 +394,7 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
         box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
     }
 
-    [data-resume] :global(.rs-paper) {
+    .rs-paper {
         position: absolute;
         inset: 0;
         overflow: hidden;
@@ -379,12 +404,17 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
         clip-path: inset(0 0 100% 0);
     }
 
-    [data-resume] :global(.rs-page[data-drawn] .rs-paper) {
+    .rs-page[data-drawn] .rs-paper {
         clip-path: inset(0);
         transition: clip-path 1100ms cubic-bezier(0.45, 0, 0.2, 1);
     }
 
-    [data-resume] :global(.rs-page::after) {
+    /* A size container, so the print head can travel its height (cqh). */
+    .rs-page {
+        container-type: size;
+    }
+
+    .rs-page::after {
         content: "";
         position: absolute;
         inset-inline: -6px;
@@ -399,18 +429,15 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
 
     /* The head runs the page, then rests on the bottom edge and fades out
        there, so it doesn't vanish mid-stride. */
-    [data-resume] :global(.rs-page[data-drawn]::after) {
+    .rs-page[data-drawn]::after {
         animation:
             rs-print-head 1100ms cubic-bezier(0.45, 0, 0.2, 1) both,
             rs-print-head-out 500ms ease-out 1000ms both;
     }
 
     @keyframes rs-print-head {
-        from {
-            top: 0;
-        }
         to {
-            top: 100%;
+            transform: translateY(100cqh);
         }
     }
 
@@ -432,10 +459,10 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
         [data-copy] [data-copy-done],
         .rs-dock,
         [data-resume][data-ready] .rs-dock,
-        [data-resume] :global(.rs-page[data-drawn] .rs-paper) {
+        .rs-page[data-drawn] .rs-paper {
             transition: none;
         }
-        [data-resume] :global(.rs-page[data-drawn]::after) {
+        .rs-page[data-drawn]::after {
             animation: none;
         }
     }
@@ -444,15 +471,11 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
 <script>
     import { track } from "@utils/analytics"
     import { onPageLoad } from "@utils/pageLifecycle"
-    import workerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"
 
     // Zoom is continuous (pinch); the buttons step through ZOOM_STEPS.
     const ZOOM_STEPS = [1, 1.5, 2, 3]
     const MAX_ZOOM = 3
     const DOUBLE_TAP_ZOOM = 2
-    const MIN_RENDER_PX = 1800
-    // ~3200 x 4530 for A4 stays under iOS Safari's 16.7M-pixel canvas cap.
-    const MAX_RENDER_PX = 3200
 
     const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, z))
 
@@ -856,8 +879,23 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
             track("resume_pdf_opened"),
         )
 
-        // ---- The PDF ----
+        // ---- The page ----
 
+        for (const link of root.querySelectorAll<HTMLAnchorElement>(
+            "[data-page-link]",
+        )) {
+            link.addEventListener("click", () =>
+                track("resume_link_opened", {
+                    url: link.getAttribute("href"),
+                }),
+            )
+        }
+
+        const showPage = () => {
+            if (signal.aborted) return
+            find("[data-page]").dataset.drawn = ""
+            root.dataset.ready = ""
+        }
         const showFallback = (error: unknown) => {
             if (signal.aborted) return
             console.error(error)
@@ -866,140 +904,9 @@ const FILENAME = "Nitish_Thiyagarajan_Resume.pdf"
             fallback.hidden = false
             root.dataset.ready = ""
         }
-
-        void draw(root, sheet, signal, showFallback).catch(showFallback)
+        find<HTMLImageElement>("[data-page-img]")
+            .decode()
+            // One frame at the clipped state, so the print plays
+            .then(() => requestAnimationFrame(showPage), showFallback)
     })
-
-    async function draw(
-        root: HTMLElement,
-        sheet: HTMLElement,
-        signal: AbortSignal,
-        onError: (error: unknown) => void,
-    ) {
-        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-        if (signal.aborted) return
-        pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
-        const task = pdfjs.getDocument({ url: "/resume.pdf" })
-        signal.addEventListener("abort", () => void task.destroy())
-        const doc = await task.promise
-
-        const slots = await Promise.all(
-            Array.from({ length: doc.numPages }, async (_, i) => {
-                const page = await doc.getPage(i + 1)
-                const base = page.getViewport({ scale: 1 })
-                const wrap = document.createElement("div")
-                wrap.className = "rs-page relative w-full"
-                wrap.style.aspectRatio = `${base.width} / ${base.height}`
-                const ph = document.createElement("div")
-                ph.className = "rs-ph"
-                const paper = document.createElement("div")
-                paper.className = "rs-paper"
-                const canvas = document.createElement("canvas")
-                canvas.className = "block size-full"
-                paper.append(canvas)
-                wrap.append(ph, paper)
-
-                // PDF link annotations become real anchors over the canvas.
-                const links = (await page.getAnnotations()).filter(
-                    (a: { subtype: string; url?: string }) =>
-                        a.subtype === "Link" && a.url,
-                )
-                for (const link of links) {
-                    const [rx1, ry1, rx2, ry2] = link.rect
-                    const [x1, y1] = base.convertToViewportPoint(rx1, ry1)
-                    const [x2, y2] = base.convertToViewportPoint(rx2, ry2)
-                    const a = document.createElement("a")
-                    a.href = link.url
-                    a.target = "_blank"
-                    a.rel = "noopener"
-                    a.className =
-                        "absolute rounded-xs outline-none hover:bg-blue-400/15 focus-visible:bg-blue-400/15"
-                    Object.assign(a.style, {
-                        left: `${(Math.min(x1, x2) / base.width) * 100}%`,
-                        top: `${(Math.min(y1, y2) / base.height) * 100}%`,
-                        width: `${(Math.abs(x2 - x1) / base.width) * 100}%`,
-                        height: `${(Math.abs(y2 - y1) / base.height) * 100}%`,
-                    })
-                    a.setAttribute("aria-label", link.url)
-                    a.addEventListener("click", () =>
-                        track("resume_link_opened", { url: link.url }),
-                    )
-                    paper.append(a)
-                }
-                return {
-                    page,
-                    base,
-                    wrap,
-                    canvas,
-                    task: null as null | { cancel(): void },
-                    renderedPx: 0,
-                }
-            }),
-        )
-        if (signal.aborted) return
-        sheet.replaceChildren(...slots.map(s => s.wrap))
-
-        // Render at >= MIN_RENDER_PX so zooming starts sharp, upgrading up to
-        // MAX_RENDER_PX as the sheet grows.
-        const render = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 3)
-            for (const slot of slots) {
-                const width = slot.wrap.clientWidth
-                if (!width) continue
-                const targetPx = Math.min(
-                    Math.max(Math.round(width * dpr), MIN_RENDER_PX),
-                    MAX_RENDER_PX,
-                )
-                if (targetPx <= slot.renderedPx) continue
-
-                slot.renderedPx = targetPx
-                slot.task?.cancel()
-                const viewport = slot.page.getViewport({
-                    scale: targetPx / slot.base.width,
-                })
-                // Draw offscreen, then swap, so a resize/zoom never blanks the page.
-                const next = document.createElement("canvas")
-                next.className = slot.canvas.className
-                next.width = Math.floor(viewport.width)
-                next.height = Math.floor(viewport.height)
-                const renderTask = slot.page.render({ canvas: next, viewport })
-                slot.task = renderTask
-                renderTask.promise.then(
-                    () => {
-                        if (signal.aborted) return
-                        slot.canvas.replaceWith(next)
-                        slot.canvas = next
-                        if ("drawn" in slot.wrap.dataset) return
-                        // One frame at the clipped state, so the print plays
-                        requestAnimationFrame(() => {
-                            slot.wrap.dataset.drawn = ""
-                            root.dataset.ready = ""
-                        })
-                    },
-                    err => {
-                        if (
-                            signal.aborted ||
-                            (err instanceof Error &&
-                                err.name === "RenderingCancelledException")
-                        ) {
-                            return
-                        }
-                        onError(err)
-                    },
-                )
-            }
-        }
-        render()
-
-        let timer = 0
-        const observer = new ResizeObserver(() => {
-            clearTimeout(timer)
-            timer = window.setTimeout(render, 150)
-        })
-        observer.observe(sheet)
-        signal.addEventListener("abort", () => {
-            observer.disconnect()
-            clearTimeout(timer)
-        })
-    }
 </script>
