@@ -480,25 +480,15 @@ const hint = "font-code text-xs text-white/40 transition-colors lg:text-sm"
         [18, 21, "awake", "doomscrolling, will get back to work soon"],
         [21, 24, "awake", "somehow my most productive hours"],
     ]
-    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-
     // Override time for testing with ?t=02:14&d=6 (d: 0 = Sun … 6 = Sat).
+    // Singapore has been permanently UTC+8 (no DST) since 1982, avoiding
+    // cold ICU timezone initialization via Intl.DateTimeFormat.
     function singaporeNow() {
         const q = new URLSearchParams(location.search)
         const fake = q.get("t")?.match(/^(\d{1,2}):(\d{2})$/)
         if (fake) return { h: +fake[1] % 24, m: +fake[2], d: +(q.get("d") ?? 2) % 7 }
-        const parts = Object.fromEntries(
-            new Intl.DateTimeFormat("en-US", {
-                timeZone: "Asia/Singapore",
-                hour: "numeric",
-                minute: "2-digit",
-                weekday: "short",
-                hourCycle: "h23",
-            })
-                .formatToParts(new Date())
-                .map((p) => [p.type, p.value]),
-        )
-        return { h: +parts.hour % 24, m: +parts.minute, d: DAYS.indexOf(parts.weekday) }
+        const sg = new Date(Date.now() + 8 * 3_600_000)
+        return { h: sg.getUTCHours(), m: sg.getUTCMinutes(), d: sg.getUTCDay() }
     }
 
     const clock = (h: number, m: number) =>

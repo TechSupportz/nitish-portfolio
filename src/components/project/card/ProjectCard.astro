@@ -29,17 +29,6 @@ const {
 // Titles that already end in punctuation don't get a second full stop.
 const stop = !/[.?!]$/.test(title)
 const host = new URL(url).hostname.replace(/^www\./, "")
-// Hover brackets: one L per corner, a corner dot plus a 3-dot arm each way,
-// as [x, y] in dot steps. Each corner is this L mirrored.
-const L_DOTS = [
-    [0, 0],
-    [1, 0],
-    [2, 0],
-    [3, 0],
-    [0, 1],
-    [0, 2],
-    [0, 3],
-]
 ---
 
 <a
@@ -58,11 +47,7 @@ const L_DOTS = [
     <div class="relative">
         <span class="card-brackets" aria-hidden="true">
             {["tl", "tr", "bl", "br"].map(corner => (
-                <span class:list={["card-corner", corner]}>
-                    {L_DOTS.map(([x, y]) => (
-                        <b style={`--x:${x};--y:${y}`} />
-                    ))}
-                </span>
+                <span class:list={["card-corner", corner]} />
             ))}
         </span>
         <div
@@ -174,14 +159,22 @@ const L_DOTS = [
         --ty: 4px;
     }
 
-    .card-corner b {
+    .card-corner::before {
+        content: "";
         position: absolute;
-        left: calc(var(--x) * 7px);
-        top: calc(var(--y) * 7px);
+        left: 0;
+        top: 0;
         width: 3px;
         height: 3px;
         border-radius: 50%;
         background: var(--c);
+        box-shadow:
+            7px 0 0 0 var(--c),
+            14px 0 0 0 var(--c),
+            21px 0 0 0 var(--c),
+            0 7px 0 0 var(--c),
+            0 14px 0 0 var(--c),
+            0 21px 0 0 var(--c);
     }
 
     .card-img {

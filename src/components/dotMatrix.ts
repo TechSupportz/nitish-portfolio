@@ -511,10 +511,9 @@ export const mountDotMatrix = (root: HTMLElement, icons: string[][]) => {
         // with a fractional span would read the wrong ones
         const span = Math.ceil((icon.size + 2) * PITCH)
         const unit = (icon.size * PITCH) / 24
-        const offscreen = document.createElement("canvas")
-        offscreen.width = span
-        offscreen.height = span
-        const off = offscreen.getContext("2d", {
+        // Not a <canvas>: the first CPU-backed one on a page stalls Chrome
+        // ~45ms (~180ms on a slow phone), right as the logo boots
+        const off = new OffscreenCanvas(span, span).getContext("2d", {
             willReadFrequently: true,
         })
         if (!off) return set
