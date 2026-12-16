@@ -49,6 +49,15 @@ in their labels.
   [docs/adr/0002-logo-boot-and-power-menu.md](docs/adr/0002-logo-boot-and-power-menu.md)
   before changing.
 
+### Web fonts (`scripts/subset-fonts.py`, `src/assets/fonts/`)
+
+- Each face is cut to what the site renders: a preloaded `core` file and an
+  `ext` file behind `unicode-range` for the rest of latin. The core character
+  lists live in the script; when you add copy in a new character, a Poppins
+  weight, or a DM Sans weight outside 300–1000, update them and rerun
+  `uv run scripts/subset-fonts.py`. Missing characters still render, but from
+  the lazy ext file after a swap.
+
 ### Favicon (`public/favicon.svg`)
 
 - The bare mark, no background tile. An inline `prefers-color-scheme` rule

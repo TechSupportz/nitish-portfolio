@@ -1,8 +1,40 @@
 // @ts-check
-import { defineConfig, fontProviders } from "astro/config"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { defineConfig } from "astro/config"
 
 import sitemap from "@astrojs/sitemap"
 import tailwindcss from "@tailwindcss/vite"
+
+// Each face ships as a preloaded "core" (the characters the site uses) and an
+// "ext" file behind unicode-range for everything else in the latin subset.
+// Regenerate with `uv run scripts/subset-fonts.py`.
+const FONTS_DIR = new URL("./src/assets/fonts/", import.meta.url)
+/** @type {{ family: string, subset: "core" | "ext", weight: string, file: string, unicodeRange: [string, ...string[]] }[]} */
+const subsetFonts = JSON.parse(
+    readFileSync(new URL("fonts.json", FONTS_DIR), "utf8"),
+)
+
+/** @type {import("astro").FontProvider} */
+const subsetProvider = {
+    name: "subset",
+    resolveFont: ({ familyName }) => ({
+        fonts: subsetFonts
+            .filter(face => face.family === familyName)
+            .map(face => ({
+                src: [
+                    {
+                        url: fileURLToPath(new URL(face.file, FONTS_DIR)),
+                        format: "woff2",
+                    },
+                ],
+                weight: face.weight,
+                style: "normal",
+                unicodeRange: face.unicodeRange,
+                meta: { subset: face.subset },
+            })),
+    }),
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -29,7 +61,7 @@ export default defineConfig({
     },
     fonts: [
         {
-            provider: fontProviders.fontsource(),
+            provider: subsetProvider,
             name: "DM Sans",
             cssVariable: "--font-dm-sans",
             weights: ["100 1000"],
@@ -37,7 +69,7 @@ export default defineConfig({
             fallbacks: ["ui-sans-serif", "system-ui", "sans-serif"],
         },
         {
-            provider: fontProviders.fontsource(),
+            provider: subsetProvider,
             name: "Poppins",
             cssVariable: "--font-poppins",
             weights: [400, 600, 700, 800],
@@ -45,7 +77,7 @@ export default defineConfig({
             fallbacks: ["sans-serif"],
         },
         {
-            provider: fontProviders.fontsource(),
+            provider: subsetProvider,
             name: "Fira Code",
             cssVariable: "--font-fira-code",
             weights: [400],

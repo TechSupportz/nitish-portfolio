@@ -74,8 +74,8 @@ const viewport = fullscreen
         {noindex && <meta name="robots" content="noindex" />}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
-        <Font cssVariable="--font-dm-sans" preload />
-        <Font cssVariable="--font-poppins" preload />
+        <Font cssVariable="--font-dm-sans" preload={[{ subset: "core" }]} />
+        <Font cssVariable="--font-poppins" preload={[{ subset: "core" }]} />
         <Font cssVariable="--font-fira-code" />
         <meta name="generator" content={Astro.generator} />
 
