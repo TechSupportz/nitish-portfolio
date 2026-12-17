@@ -1,0 +1,26 @@
+#!/bin/sh
+# Keeps public/resume.pdf in step with the Typst resume it is built from. If
+# they differ, this copies the new PDF in and stops the commit once, so the
+# change gets looked at. Only committed resume changes count: drafts stay out,
+# and so does the phone number, which that repo never tracks.
+resume="$HOME/Documents/Resume"
+[ -d "$resume" ] && command -v typst >/dev/null || exit 0
+
+# Git points hooks at this repo through env vars; clear them to read another.
+unset $(git rev-parse --local-env-vars) PHONE
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+if ! { git -C "$resume" archive -o "$tmp/src.tar" HEAD build.sh resume template &&
+	tar -xf "$tmp/src.tar" -C "$tmp" &&
+	"$tmp/build.sh" general; } >"$tmp/log" 2>&1; then
+	echo "pre-commit: couldn't build the resume, so it wasn't checked:" >&2
+	cat "$tmp/log" >&2
+	exit 0
+fi
+
+cmp -s "$tmp/out/resume-general.pdf" public/resume.pdf && exit 0
+cp "$tmp/out/resume-general.pdf" public/resume.pdf
+echo "pre-commit: your resume changed, so public/resume.pdf was updated." >&2
+echo "Check it, stage it if you want it in this commit, then commit again." >&2
+exit 1

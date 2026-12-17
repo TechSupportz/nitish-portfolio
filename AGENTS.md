@@ -58,6 +58,13 @@ in their labels.
   `uv run scripts/subset-fonts.py`. Missing characters still render, but from
   the lazy ext file after a swap.
 
+### Resume (`public/resume.pdf`)
+
+- Built from the `general` variant in `~/Documents/Resume` (Typst); edit it
+  there, never here. `.githooks/pre-commit` copies in a new PDF when that repo's
+  committed version changes. Fresh clones need
+  `git config core.hooksPath .githooks`.
+
 ### Favicon (`public/favicon.svg`)
 
 - The bare mark, no background tile. An inline `prefers-color-scheme` rule
